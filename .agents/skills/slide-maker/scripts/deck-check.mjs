@@ -6,9 +6,8 @@
 // Requires Node 22+ (built-in WebSocket/fetch) and Chrome or Chromium. No npm dependencies.
 // Exit codes: 0 = no error-level findings, 1 = error-level findings, 2 = usage or runtime failure.
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { deckUrl, openDeck, sleep, walk } from './lib/stepper.mjs';
 
 const HELP = `deck-check: screenshot every frame of an HTML deck and flag layout/typography problems
 
@@ -75,38 +74,7 @@ const MIN_FONT = num('min-font', 24);
 const CODE_SEL = opts.code || 'pre,code,kbd,samp,.code,[class*=code]';
 const SHOTS = !opts['no-shots'];
 let url;
-if (/^(https?|file):/.test(target)) url = target;
-else { if (!fs.existsSync(target)) die(`no such file: ${target}`); url = 'file://' + path.resolve(target); }
-
-function findChrome() {
-  if (process.env.CHROME) return process.env.CHROME;
-  const names = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'];
-  for (const dir of (process.env.PATH || '').split(path.delimiter)) for (const n of names) {
-    const p = path.join(dir, n); try { fs.accessSync(p, fs.constants.X_OK); return p; } catch {}
-  }
-  for (const p of ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium']) if (fs.existsSync(p)) return p;
-  die('Chrome/Chromium not found; set CHROME=/path/to/chrome');
-}
-
-const KEYCODES = { ArrowRight: [39, 'ArrowRight'], ArrowDown: [40, 'ArrowDown'], PageDown: [34, 'PageDown'], ' ': [32, 'Space'], Enter: [13, 'Enter'] };
-
-/* in page: a signature of everything visible (positions, opacity, colors), to tell frames apart
-   and to know when the layout has stopped moving. Canvas pixels are not included on purpose. */
-const SIGNATURE = `(() => {
-  let h = 0, n = 0;
-  const add = s => { for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; };
-  for (const el of document.body.querySelectorAll('*')) {
-    if (++n > 5000) break;
-    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-    const r = el.getBoundingClientRect(); if (!r.width && !r.height) continue;
-    const cs = getComputedStyle(el);
-    add(el.tagName + Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height)
-      + cs.opacity.slice(0, 4) + cs.color + cs.backgroundColor + (el.childElementCount ? '' : el.textContent.slice(0, 40)));
-  }
-  return String(h);
-})()`;
-
-const BUSY = `document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime !== Infinity)`;
+try { url = deckUrl(target); } catch (e) { die(e.message); }
 
 /* in page: findings for the current frame */
 const MEASURE = `(() => {
@@ -148,99 +116,23 @@ const MEASURE = `(() => {
   return JSON.stringify([...out, ...broken]);
 })()`;
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   for (const f of fs.readdirSync(OUT)) if (/^(frame|mid|sheet)-\d+\.(png|html)$|^report\.(txt|json)$/.test(f)) fs.rmSync(path.join(OUT, f));
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-check-'));
-  const chrome = spawn(findChrome(), ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
-    `--window-size=${W},${H}`, '--force-device-scale-factor=1', '--allow-file-access-from-files', '--remote-debugging-port=0',
-    `--user-data-dir=${tmp}`, 'about:blank'], { stdio: 'ignore' });
-  let ws;
-  const cleanup = () => { try { ws?.close(); } catch {} chrome.kill(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); };
+  const deck = await openDeck(url, { width: W, height: H, key: KEY, wait: WAIT, settle: SETTLE });
+  const { evaluate, navigate, screenshot } = deck;
   try {
-    let port;
-    for (let t = 0; !port; t++) {
-      if (t > 300) throw new Error('Chrome did not start');
-      try { port = fs.readFileSync(path.join(tmp, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch { await sleep(50); }
-    }
-    let page;
-    for (let t = 0; !page; t++) {
-      if (t > 100) throw new Error('no page target in Chrome');
-      try { page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(x => x.type === 'page'); } catch {}
-      if (!page) await sleep(100);
-    }
-    ws = new WebSocket(page.webSocketDebuggerUrl);
-    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('cannot connect to Chrome')); });
-    let id = 0, loadFired = false;
-    const waiting = new Map();
-    ws.onmessage = e => {
-      const m = JSON.parse(e.data);
-      if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); }
-      else if (m.method === 'Page.loadEventFired') loadFired = true;
-    };
-    const cdp = (method, params = {}) => new Promise((res, rej) => {
-      const me = ++id;
-      const timer = setTimeout(() => { waiting.delete(me); rej(new Error(method + ' timed out')); }, 60000);
-      waiting.set(me, m => { clearTimeout(timer); m.error ? rej(new Error(method + ': ' + m.error.message)) : res(m.result); });
-      ws.send(JSON.stringify({ id: me, method, params }));
-    });
-    const evaluate = async expression => {
-      const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-      if (r.exceptionDetails) throw new Error('in page: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
-      return r.result.value;
-    };
-    const navigate = async u => {
-      loadFired = false;
-      const r = await cdp('Page.navigate', { url: u });
-      if (r.errorText) throw new Error(`cannot open ${u}: ${r.errorText}`);
-      for (let t = 0; !loadFired; t++) { if (t > 600) throw new Error(`${u} did not finish loading`); await sleep(50); }
-    };
-    const screenshot = async (file, clip) => {
-      const { data } = await cdp('Page.captureScreenshot', clip ? { format: 'png', captureBeyondViewport: true, clip } : { format: 'png' });
-      fs.writeFileSync(file, Buffer.from(data, 'base64'));
-    };
-    // wait until no finite animation runs and the layout signature holds still, within [WAIT, SETTLE]
-    const settle = async () => {
-      const start = Date.now();
-      await sleep(WAIT);
-      let last = await evaluate(SIGNATURE);
-      while (Date.now() - start < SETTLE) {
-        await sleep(100);
-        const sig = await evaluate(SIGNATURE);
-        if (sig === last && !(await evaluate(BUSY))) return sig;
-        last = sig;
-      }
-      return last;
-    };
-    const press = async () => {
-      const [code, name] = KEYCODES[KEY] || [KEY.length === 1 ? KEY.toUpperCase().charCodeAt(0) : 0, KEY];
-      for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: KEY, code: name, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code });
-    };
-
-    await cdp('Page.enable');
-    await cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: W < H });
-    await navigate(url);
-    await evaluate('document.fonts.ready.then(() => true)');
-    await evaluate('window.focus(), document.body && document.body.focus && document.body.focus(), true');
-
     const frames = [], findings = [];
-    let prev = await settle(), stuck = 0;
-    for (let n = 1; n <= MAX; ) {
-      if (frames.length) {
-        await press();
-        if (MID != null) { await sleep(MID); if (SHOTS) await screenshot(path.join(OUT, `mid-${String(n).padStart(3, '0')}.png`)); }
-        const sig = await settle();
-        if (sig === prev) { if (++stuck >= 2) break; continue; }   // two presses without change: end of deck
-        stuck = 0; prev = sig;
-      }
-      const file = path.join(OUT, `frame-${String(n).padStart(3, '0')}.png`);
-      await screenshot(file);
-      frames.push(file);
-      for (const [kind, msg] of JSON.parse(await evaluate(MEASURE))) if (!IGNORE.has(kind)) findings.push({ frame: n, kind, level: KINDS[kind], msg });
-      n++;
-    }
+    const name = (kind, n) => path.join(OUT, `${kind}-${String(n).padStart(3, '0')}.png`);
+    const { capped } = await walk(deck, {
+      max: MAX,
+      onPress: MID == null ? null : async n => { await sleep(MID); if (SHOTS) await screenshot(name('mid', n)); },
+      onFrame: async n => {
+        await screenshot(name('frame', n));
+        frames.push(name('frame', n));
+        for (const [kind, msg] of JSON.parse(await evaluate(MEASURE))) if (!IGNORE.has(kind)) findings.push({ frame: n, kind, level: KINDS[kind], msg });
+      },
+    });
 
     // contact sheets: 4x4 per image, so one image read reviews 16 frames
     const per = 16, cols = 4, tw = 480, th = Math.round(tw * H / W), sheets = [];
@@ -276,8 +168,9 @@ ${part.map((p, i) => `<figure><img src="${path.basename(p)}"><figcaption>${s * p
     fs.writeFileSync(path.join(OUT, 'report.txt'), lines.join('\n') + '\n');
     fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ url, size: [W, H], frames: frames.length, sheets, findings }, null, 2));
     console.log(lines.join('\n'));
+    if (capped) console.error(`deck-check: stopped at ${MAX} frames, but the deck goes on (raise --max)`);
     if (frames.length === 1) console.error('deck-check: only one frame; does the deck advance on ' + JSON.stringify(KEY) + '? (try --key)');
     process.exitCode = findings.some(f => f.level === 'error') ? 1 : 0;
-  } finally { cleanup(); }
+  } finally { await deck.close(); }
 }
 main().catch(e => { console.error('deck-check: ' + e.message); process.exit(2); });

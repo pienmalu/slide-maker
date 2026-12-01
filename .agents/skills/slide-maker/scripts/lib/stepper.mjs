@@ -1,0 +1,153 @@
+// stepper — open an HTML deck in headless Chrome and walk it frame by frame.
+// deck-check and export both use this, so the frames that were checked are the frames that get exported.
+// The only thing a deck has to do: advance one step on a key press, and stop changing at the end.
+// Requires Node 22+ (built-in WebSocket/fetch) and Chrome or Chromium. No npm dependencies.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+
+export const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+export function findChrome() {
+  if (process.env.CHROME) return process.env.CHROME;
+  const names = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'];
+  for (const dir of (process.env.PATH || '').split(path.delimiter)) for (const n of names) {
+    const p = path.join(dir, n); try { fs.accessSync(p, fs.constants.X_OK); return p; } catch {}
+  }
+  for (const p of ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium']) if (fs.existsSync(p)) return p;
+  throw new Error('Chrome/Chromium not found; set CHROME=/path/to/chrome');
+}
+
+export function deckUrl(target) {
+  if (/^(https?|file):/.test(target)) return target;
+  if (!fs.existsSync(target)) throw new Error(`no such file: ${target}`);
+  return 'file://' + path.resolve(target);
+}
+
+const KEYCODES = { ArrowRight: [39, 'ArrowRight'], ArrowDown: [40, 'ArrowDown'], PageDown: [34, 'PageDown'], ' ': [32, 'Space'], Enter: [13, 'Enter'] };
+
+/* in page: a signature of everything visible (positions, opacity, colors), to tell frames apart
+   and to know when the layout has stopped moving. Canvas pixels are not included on purpose. */
+const SIGNATURE = `(() => {
+  let h = 0, n = 0;
+  const add = s => { for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; };
+  for (const el of document.body.querySelectorAll('*')) {
+    if (++n > 5000) break;
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const r = el.getBoundingClientRect(); if (!r.width && !r.height) continue;
+    const cs = getComputedStyle(el);
+    add(el.tagName + Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height)
+      + cs.opacity.slice(0, 4) + cs.color + cs.backgroundColor + (el.childElementCount ? '' : el.textContent.slice(0, 40)));
+  }
+  return String(h);
+})()`;
+
+const BUSY = `document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime !== Infinity)`;
+
+/* Start Chrome, open the deck, and return the handles the callers need. Call close() when done. */
+export async function openDeck(url, { width, height, scale = 1, key = 'ArrowRight', wait = 150, settle: settleMax = 2500 }) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-check-'));
+  const chrome = spawn(findChrome(), ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
+    `--window-size=${width},${height}`, '--force-device-scale-factor=1', '--allow-file-access-from-files', '--remote-debugging-port=0',
+    `--user-data-dir=${tmp}`, 'about:blank'], { stdio: 'ignore' });
+  const exited = new Promise(res => chrome.once('exit', res));
+  let ws;
+  const waiting = new Map();
+  let id = 0, loadFired = false;
+  const cdp = (method, params = {}) => new Promise((res, rej) => {
+    const me = ++id;
+    const timer = setTimeout(() => { waiting.delete(me); rej(new Error(method + ' timed out')); }, 60000);
+    waiting.set(me, m => { clearTimeout(timer); m.error ? rej(new Error(method + ': ' + m.error.message)) : res(m.result); });
+    ws.send(JSON.stringify({ id: me, method, params }));
+  });
+  // Chrome keeps writing its profile for a moment after it is told to stop; wait for it to exit before removing the profile.
+  const close = async () => {
+    try { ws?.close(); } catch {}
+    chrome.kill('SIGKILL');   // the profile is thrown away, so there is nothing to shut down cleanly
+    await exited;
+    for (let t = 0; ; t++) {
+      try { fs.rmSync(tmp, { recursive: true, force: true }); break; } catch (e) { if (t >= 30) break; await sleep(100); }
+    }
+  };
+  try {
+    let port;
+    for (let t = 0; !port; t++) {
+      if (t > 300) throw new Error('Chrome did not start');
+      try { port = fs.readFileSync(path.join(tmp, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch { await sleep(50); }
+    }
+    let page;
+    for (let t = 0; !page; t++) {
+      if (t > 100) throw new Error('no page target in Chrome');
+      try { page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(x => x.type === 'page'); } catch {}
+      if (!page) await sleep(100);
+    }
+    ws = new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('cannot connect to Chrome')); });
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data);
+      if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); }
+      else if (m.method === 'Page.loadEventFired') loadFired = true;
+    };
+    const evaluate = async expression => {
+      const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+      if (r.exceptionDetails) throw new Error('in page: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+      return r.result.value;
+    };
+    const navigate = async u => {
+      loadFired = false;
+      const r = await cdp('Page.navigate', { url: u });
+      if (r.errorText) throw new Error(`cannot open ${u}: ${r.errorText}`);
+      for (let t = 0; !loadFired; t++) { if (t > 600) throw new Error(`${u} did not finish loading`); await sleep(50); }
+    };
+    const screenshot = async (file, clip) => {
+      const { data } = await cdp('Page.captureScreenshot', clip ? { format: 'png', captureBeyondViewport: true, clip } : { format: 'png' });
+      if (file) fs.writeFileSync(file, Buffer.from(data, 'base64'));
+      return Buffer.from(data, 'base64');
+    };
+    // wait until no finite animation runs and the layout signature holds still, within [wait, settleMax]
+    const settle = async () => {
+      const start = Date.now();
+      await sleep(wait);
+      let last = await evaluate(SIGNATURE);
+      while (Date.now() - start < Math.max(settleMax, wait)) {
+        await sleep(100);
+        const sig = await evaluate(SIGNATURE);
+        if (sig === last && !(await evaluate(BUSY))) return sig;
+        last = sig;
+      }
+      return last;
+    };
+    const press = async () => {
+      const [code, name] = KEYCODES[key] || [key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0, key];
+      for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key, code: name, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code });
+    };
+
+    await cdp('Page.enable');
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: width < height });
+    await navigate(url);
+    await evaluate('document.fonts.ready.then(() => true)');
+    await evaluate('window.focus(), document.body && document.body.focus && document.body.focus(), true');
+    return { cdp, evaluate, navigate, screenshot, settle, press, close };
+  } catch (e) { await close(); throw e; }
+}
+
+/* Walk the deck from its first frame. onFrame(n) runs on every settled frame, n counting from 1.
+   onPress(n) runs right after the key press that should lead to frame n, before the deck settles.
+   The deck ends when two key presses in a row change nothing. Returns { frames, capped }:
+   capped is true when the deck still had another frame after `max`. */
+export async function walk(deck, { max = 300, onFrame, onPress }) {
+  let prev = await deck.settle(), stuck = 0, n = 0;
+  for (;;) {
+    if (n) {
+      await deck.press();
+      if (onPress) await onPress(n + 1);
+      const sig = await deck.settle();
+      if (sig === prev) { if (++stuck >= 2) return { frames: n, capped: false }; continue; }
+      stuck = 0; prev = sig;
+      if (n >= max) return { frames: n, capped: true };
+    }
+    n++;
+    await onFrame(n);
+  }
+}
