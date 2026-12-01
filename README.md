@@ -2,7 +2,7 @@
 
 AI エージェントで発表スライドを HTML として作成し、PDF と PPTX に書き出すためのスキルとツール。
 
-[slide-craft](https://github.com/cp-20/slide-craft) をベースにしている。制作手順と規範は slide-craft から引き継ぎ、テーマ、アイコン、書き出し機能を追加した。仕様の詳細は [spec.md](spec.md) に記載している。
+[slide-craft](https://github.com/cp-20/slide-craft) をベースにしている。制作手順と規範は slide-craft から引き継ぎ、テーマ、アイコン、書き出し機能を追加した。
 
 - スライドは HTML で直接記述する。固定テンプレートはなく、1枚ごとに表現を選ぶ。
 - 見た目はテーマで定義する。テーマはいくつでも追加でき、追加したテーマは Git の管理対象外となる。
