@@ -64,6 +64,15 @@
 .deck > section > h2:first-child { margin-bottom: auto; }
 .deck > section > h2:first-child ~ :last-child { margin-bottom: auto; }
 
+/* ページ番号。スライドの枚数で数え、1枚の中のコマでは変わらない。表紙には出さない */
+.deck { counter-reset: page; }
+.deck > section { counter-increment: page; }
+.deck > section:not(:first-child)::after {
+  content: counter(page);
+  position: absolute; right: var(--pad); bottom: calc((var(--pad) - var(--text-small)) / 2);
+  font-size: var(--text-small); line-height: 1; color: var(--sub); font-variant-numeric: tabular-nums;
+}
+
 .deck h1, .deck h2, .deck h3, .deck p, .deck ul, .deck ol, .deck figure, .deck pre, .deck table { margin: 0; }
 .deck h1 { font: var(--w-heavy) var(--text-hero)/1.15 var(--font-head); letter-spacing: -.01em; }
 .deck h2 { font: var(--w-heavy) var(--text-title)/1.25 var(--font-head); }
