@@ -7,6 +7,7 @@
 // Exit codes: 0 = no error-level findings, 1 = error-level findings, 2 = usage or runtime failure.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { deckUrl, openDeck, sleep, walk } from './lib/stepper.mjs';
 
 const HELP = `deck-check: screenshot every frame of an HTML deck and flag layout/typography problems
@@ -29,9 +30,15 @@ usage: node deck-check.mjs <deck.html | URL> [options]
   -h, --help        show this help
 
 checks (default level):
+  frame-count       error  the deck does not state its frames (<html data-frame data-frames>), or states a
+                           different number than the key presses walked through
   text-overlap      error  text runs of different elements overlap
   off-screen        error  text runs outside the viewport
   broken-image      error  <img> that failed to load
+  unknown-icon      error  an icon name that is not in runtime/icons.js
+  external-url      error  something loaded from another site (fonts, scripts, images must be local)
+  theme-var         error  no theme is loaded, or the theme lacks a variable that themes/default defines
+  raw-color         warn   a color value written in the deck instead of a theme variable
   small-text        warn   text below --min-font
   thin-weight       warn   font-weight below 400
   mono-outside-code warn   monospace font on Japanese/prose text outside --code elements
@@ -57,7 +64,8 @@ if (positional.length !== 1) die('give exactly one deck file or URL (see --help)
 function die(msg) { console.error('deck-check: ' + msg); process.exit(2); }
 const num = (k, d) => { const v = opts[k] == null ? d : Number(opts[k]); if (!Number.isFinite(v) || v < 0) die(`--${k} must be a non-negative number`); return v; };
 
-const KINDS = { 'text-overlap': 'error', 'off-screen': 'error', 'broken-image': 'error', 'small-text': 'warn', 'thin-weight': 'warn',
+const KINDS = { 'frame-count': 'error', 'text-overlap': 'error', 'off-screen': 'error', 'broken-image': 'error', 'unknown-icon': 'error',
+  'external-url': 'error', 'theme-var': 'error', 'raw-color': 'warn', 'small-text': 'warn', 'thin-weight': 'warn',
   'mono-outside-code': 'warn', 'space-jp-digit': 'warn', 'fullwidth-paren': 'warn' };
 const list = s => (s || '').split(',').map(x => x.trim()).filter(Boolean);
 for (const k of [...list(opts.ignore), ...list(opts.error)]) if (!KINDS[k]) die(`unknown check "${k}"`);
@@ -75,6 +83,14 @@ const CODE_SEL = opts.code || 'pre,code,kbd,samp,.code,[class*=code]';
 const SHOTS = !opts['no-shots'];
 let url;
 try { url = deckUrl(target); } catch (e) { die(e.message); }
+
+/* the variables every theme has to define: the ones themes/default/theme.css sets on :root */
+const THEME_VARS = (() => {
+  const file = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../themes/default/theme.css');
+  if (!fs.existsSync(file)) return [];
+  const root = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').match(/:root\s*\{([^}]*)\}/);
+  return root ? [...new Set([...root[1].matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]))] : [];
+})();
 
 /* in page: findings for the current frame */
 const MEASURE = `(() => {
@@ -113,6 +129,31 @@ const MEASURE = `(() => {
     if (hit > 0.15) out.push(['text-overlap', '"' + a.snip + '" x "' + b.snip + '"']);
   }
   const broken = [...document.images].filter(i => i.complete && !i.naturalWidth && i.checkVisibility()).map(i => ['broken-image', (i.currentSrc || i.src).slice(0, 80)]);
+
+  // icons: a name that is not in the table, or <sm-icon> without runtime/icons.js
+  for (const el of document.querySelectorAll('[data-icon-missing]')) out.push(['unknown-icon', el.getAttribute('name') || el.getAttribute('data-icon') || '(no name)']);
+  if (document.querySelector('sm-icon:not(:defined)')) out.push(['unknown-icon', '<sm-icon> is used but runtime/icons.js is not loaded']);
+
+  // theme: every variable of the default theme has to resolve on :root
+  const vars = ${JSON.stringify(THEME_VARS)}, root = getComputedStyle(document.documentElement);
+  const missing = vars.filter(v => !root.getPropertyValue(v).trim());
+  if (vars.length && missing.length === vars.length) out.push(['theme-var', 'no theme is loaded (link themes/<name>/theme.css)']);
+  else for (const v of missing) out.push(['theme-var', 'the theme does not define ' + v]);
+
+  // colors written in the deck itself: <style> in the page, style="", and SVG color attributes
+  const COLOR = /#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\\b|\\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\\(/i;
+  const KEEP = new Set(['currentcolor', 'transparent', 'inherit', 'initial', 'unset', 'revert', 'none']);
+  const isRaw = v => !/url\\(/i.test(v) && (COLOR.test(v) || v.split(/[\\s,()\\/]+/).some(t => /^[a-z]+$/i.test(t) && !KEEP.has(t.toLowerCase()) && CSS.supports('color', t)));
+  const colorish = /color|fill|stroke|background|border|outline|shadow|^--/;
+  const raw = new Set();
+  const scan = (style, where) => { for (const prop of style) { const v = style.getPropertyValue(prop); if (colorish.test(prop) && isRaw(v)) raw.add(where + ' { ' + prop + ': ' + v.trim().slice(0, 40) + ' }'); } };
+  const rules = list => { for (const r of list) { if (r.style) scan(r.style, (r.selectorText || r.cssText.split('{')[0]).trim().slice(0, 40)); if (r.cssRules) rules(r.cssRules); } };
+  for (const st of document.querySelectorAll('style:not([data-check-ignore])')) if (st.sheet) rules(st.sheet.cssRules);
+  for (const el of document.querySelectorAll('.deck [style], body [style]')) if (!el.closest('[data-check-ignore]')) scan(el.style, '<' + el.localName + ' style>');
+  for (const a of ['fill', 'stroke', 'stop-color', 'flood-color', 'color', 'bgcolor'])
+    for (const el of document.querySelectorAll('[' + a + ']')) { const v = el.getAttribute(a); if (!el.closest('[data-check-ignore]') && isRaw(v)) raw.add('<' + el.localName + ' ' + a + '="' + v.slice(0, 40) + '">'); }
+  for (const r of raw) out.push(['raw-color', r]);
+
   return JSON.stringify([...out, ...broken]);
 })()`;
 
@@ -124,7 +165,7 @@ async function main() {
   try {
     const frames = [], findings = [];
     const name = (kind, n) => path.join(OUT, `${kind}-${String(n).padStart(3, '0')}.png`);
-    const { capped } = await walk(deck, {
+    const { frames: walked, declared, first, capped } = await walk(deck, {
       max: MAX,
       onPress: MID == null ? null : async n => { await sleep(MID); if (SHOTS) await screenshot(name('mid', n)); },
       onFrame: async n => {
@@ -133,6 +174,13 @@ async function main() {
         for (const [kind, msg] of JSON.parse(await evaluate(MEASURE))) if (!IGNORE.has(kind)) findings.push({ frame: n, kind, level: KINDS[kind], msg });
       },
     });
+
+    const extra = (kind, msg) => { if (!IGNORE.has(kind)) findings.push({ frame: 1, kind, level: KINDS[kind], msg }); };
+    if (declared == null) extra('frame-count', 'the deck does not state its frames: set data-frame and data-frames on <html> (runtime/deck.js does)');
+    else if (first !== 1) extra('frame-count', `the deck opens on frame ${first}, not 1`);
+    else if (!capped && walked !== declared) extra('frame-count', `the key presses walked through ${walked} frames, the deck states ${declared}`);
+    const home = /^https?:/.test(url) ? new URL(url).origin : null;
+    for (const u of new Set(deck.requests)) if (/^https?:/.test(u) && new URL(u).origin !== home) extra('external-url', u.slice(0, 100));
 
     // contact sheets: 4x4 per image, so one image read reviews 16 frames
     const per = 16, cols = 4, tw = 480, th = Math.round(tw * H / W), sheets = [];

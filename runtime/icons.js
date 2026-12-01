@@ -2108,6 +2108,7 @@ const T = {
   const ATTRS = { fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
   const attrs = Object.entries(ATTRS).map(([k, v]) => k + '="' + v + '"').join(' ');
   const style = document.createElement('style');
+  style.setAttribute('data-check-ignore', '');
   style.textContent = 'sm-icon{display:inline-block;flex:none;width:1em;height:1em;vertical-align:-.125em}'
     + 'sm-icon>svg{display:block;width:100%;height:100%}'
     + 'sm-icon>svg,svg [data-icon]{stroke-width:var(--icon-stroke,2)}'

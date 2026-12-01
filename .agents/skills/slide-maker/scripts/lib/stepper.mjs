@@ -1,6 +1,7 @@
 // stepper — open an HTML deck in headless Chrome and walk it frame by frame.
 // deck-check and export both use this, so the frames that were checked are the frames that get exported.
-// The only thing a deck has to do: advance one step on a key press, and stop changing at the end.
+// What a deck has to do: advance one frame on a key press, stop at the last frame, and say which frame it is on
+// with <html data-frame="4" data-frames="15"> (runtime/deck.js does this).
 // Requires Node 22+ (built-in WebSocket/fetch) and Chrome or Chromium. No npm dependencies.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -43,6 +44,12 @@ const SIGNATURE = `(() => {
   return String(h);
 })()`;
 
+/* in page: [frame, frames] as the deck states them, or null */
+const COUNTER = `(() => {
+  const d = document.documentElement.dataset, f = Number(d.frame), t = Number(d.frames);
+  return Number.isInteger(f) && Number.isInteger(t) && f > 0 && t > 0 ? [f, t] : null;
+})()`;
+
 const BUSY = `document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime !== Infinity)`;
 
 /* Start Chrome, open the deck, and return the handles the callers need. Call close() when done. */
@@ -55,6 +62,7 @@ export async function openDeck(url, { width, height, scale = 1, key = 'ArrowRigh
   let ws;
   const waiting = new Map();
   let id = 0, loadFired = false;
+  const requests = [];   // every URL the page asked for
   const cdp = (method, params = {}) => new Promise((res, rej) => {
     const me = ++id;
     const timer = setTimeout(() => { waiting.delete(me); rej(new Error(method + ' timed out')); }, 60000);
@@ -88,6 +96,7 @@ export async function openDeck(url, { width, height, scale = 1, key = 'ArrowRigh
       const m = JSON.parse(e.data);
       if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); }
       else if (m.method === 'Page.loadEventFired') loadFired = true;
+      else if (m.method === 'Network.requestWillBeSent') requests.push(m.params.request.url);
     };
     const evaluate = async expression => {
       const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
@@ -124,28 +133,38 @@ export async function openDeck(url, { width, height, scale = 1, key = 'ArrowRigh
     };
 
     await cdp('Page.enable');
+    await cdp('Network.enable');
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: width < height });
     await navigate(url);
     await evaluate('document.fonts.ready.then(() => true)');
     await evaluate('window.focus(), document.body && document.body.focus && document.body.focus(), true');
-    return { cdp, evaluate, navigate, screenshot, settle, press, close };
+    return { cdp, evaluate, navigate, screenshot, settle, press, close, requests };
   } catch (e) { await close(); throw e; }
 }
 
 /* Walk the deck from its first frame. onFrame(n) runs on every settled frame, n counting from 1.
    onPress(n) runs right after the key press that should lead to frame n, before the deck settles.
-   The deck ends when two key presses in a row change nothing. Returns { frames, capped }:
-   capped is true when the deck still had another frame after `max`. */
+
+   A new frame is one where the deck's own counter (data-frame) moved. Looks are not compared: a frame that only
+   changes an SVG fill would look "the same" to the signature and would be dropped. A deck without the counter is
+   still walked, by looks, so that it can be checked; `declared` is then null.
+   The deck ends when two key presses in a row lead to no new frame.
+
+   Returns { frames, declared, first, capped }: frames walked, frames the deck states, the counter on the first frame,
+   and whether the deck still had another frame after `max`. */
 export async function walk(deck, { max = 300, onFrame, onPress }) {
-  let prev = await deck.settle(), stuck = 0, n = 0;
+  let sig = await deck.settle(), at = await deck.evaluate(COUNTER);
+  const declared = at ? at[1] : null, first = at ? at[0] : null;
+  let n = 0, stuck = 0;
   for (;;) {
     if (n) {
       await deck.press();
       if (onPress) await onPress(n + 1);
-      const sig = await deck.settle();
-      if (sig === prev) { if (++stuck >= 2) return { frames: n, capped: false }; continue; }
-      stuck = 0; prev = sig;
-      if (n >= max) return { frames: n, capped: true };
+      const sig2 = await deck.settle(), at2 = await deck.evaluate(COUNTER);
+      const moved = declared == null ? sig2 !== sig : !!at2 && at2[0] !== at[0];
+      if (!moved) { if (++stuck >= 2) return { frames: n, declared, first, capped: false }; continue; }
+      stuck = 0; sig = sig2; at = at2;
+      if (n >= max) return { frames: n, declared, first, capped: true };
     }
     n++;
     await onFrame(n);

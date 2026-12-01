@@ -10,7 +10,9 @@
  *   document の deck:change      進むたびに出る。detail は { slide, step, section }
  *
  * 場所は URL の #3.2 (3枚目の2回目) に残る。
- * このファイルを使わなくても、→ で進んで最後で止まるスライドなら、検査と書き出しは通る。
+ *
+ * 検査と書き出しのために、今が何コマ目かと全部で何コマかを <html data-frame="4" data-frames="15"> に出す。
+ * このファイルを使わずに進行を自分で書くときも、→ で1コマ進めて最後で止め、同じ2つの属性を出す。
  */
 (() => {
   const deck = document.querySelector('.deck');
@@ -19,6 +21,8 @@
   if (!slides.length) return;
 
   const stepsOf = s => Math.max(+s.dataset.steps || 0, ...[...s.querySelectorAll('[data-at]')].map(e => +e.dataset.at || 0));
+  const before = [0];   // before[i]: i枚目より前にあるコマの数
+  for (const s of slides) before.push(before.at(-1) + stepsOf(s) + 1);
   let slide = 0, step = 0;
 
   const show = () => {
@@ -30,6 +34,8 @@
       e.classList.toggle('on', at <= step);
       e.classList.toggle('now', at === step);
     }
+    document.documentElement.dataset.frame = before[slide] + step + 1;
+    document.documentElement.dataset.frames = before.at(-1);
     history.replaceState(null, '', '#' + (slide + 1) + (step ? '.' + step : ''));
     document.dispatchEvent(new CustomEvent('deck:change', { detail: { slide: slide + 1, step, section: s } }));
   };
