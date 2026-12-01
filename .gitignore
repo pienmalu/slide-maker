@@ -1,0 +1,16 @@
+.DS_Store
+.cc-writes/
+/.claude/*
+!/.claude/skills
+node_modules/
+
+# 自分で足したテーマ。管理するのは既定のテーマだけ
+/themes/*
+!/themes/default/
+
+# 自分のスライド
+/decks/
+
+# 検査と書き出しの出力
+out/
+deck-check-out/
