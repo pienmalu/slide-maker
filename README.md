@@ -107,5 +107,6 @@ npm から `lucide-static` 1.73.0 を取り、中身がその版と一致する�
 
 | もの | 利用条件 | 置き場 |
 | --- | --- | --- |
+| slide-maker | MIT | [LICENSE](LICENSE) |
 | slide-craft | MIT。`Copyright (c) 2026 cp-20` | [.agents/skills/slide-maker/LICENSE](.agents/skills/slide-maker/LICENSE) |
 | Lucide | ISC。Feather 由来のアイコンは MIT | [licenses/lucide.txt](licenses/lucide.txt) |

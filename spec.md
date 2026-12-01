@@ -19,6 +19,7 @@ AI エージェントに発表スライドを HTML で作らせ、PDF と PPTX �
 - アイコンは Lucide の2,055個を、名前から SVG の中身への表で持つ。
 - PDF と PPTX に書き出す。コマごとに1ページ。アニメーションは書き出さない。
 - PDF は、コマの画像で作る。文字を選べる形にはしない。
+- slide-maker 自身の利用条件は MIT。
 
 ## 3. 置き場
 
@@ -26,6 +27,7 @@ AI エージェントに発表スライドを HTML で作らせ、PDF と PPTX �
 slide-maker/
 ├── spec.md
 ├── README.md
+├── LICENSE                      slide-maker の利用条件
 ├── .gitignore
 ├── .agents/skills/slide-maker/
 │   ├── SKILL.md
@@ -257,6 +259,7 @@ slide-craft から変える所。
 
 | もの | 利用条件 | 置き場 |
 | --- | --- | --- |
+| slide-maker | MIT。slide-craft の著作権表示も並べる | `LICENSE` |
 | slide-craft | MIT。`Copyright (c) 2026 cp-20` | `.agents/skills/slide-maker/LICENSE`。README に、slide-craft を土台にしたと書く |
 | Lucide | ISC。Feather 由来のアイコンは MIT | `licenses/lucide.txt` |
 
@@ -272,5 +275,4 @@ slide-craft から変える所。
 
 ## 14. 未決
 
-1. slide-maker 自身の利用条件。
-2. スキルだけを別のプロジェクトに入れる使い方。今の形は、リポジトリを取ってきて、その中でスライドを作る前提。`runtime/` と `themes/` がスキルのフォルダの外にある。
+1. スキルだけを別のプロジェクトに入れる使い方。今の形は、リポジトリを取ってきて、その中でスライドを作る前提。`runtime/` と `themes/` がスキルのフォルダの外にある。
