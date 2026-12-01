@@ -1,8 +1,8 @@
-/* deck.css: 進行の仕組みだけ。見た目はテーマ (themes/<名前>/theme.css) に書く。 */
+/* deck.css: スライド進行の仕組みのみ。見た目はテーマ (themes/<名前>/theme.css) に記述する。 */
 
 html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 
-/* 1920x1080 の舞台を、窓の大きさに合わせて縮める (倍率は deck.js が入れる) */
+/* 1920x1080 のスライド領域をウィンドウサイズに合わせて縮小する (倍率は deck.js が設定) */
 .deck {
   position: fixed; left: 50%; top: 50%;
   width: 1920px; height: 1080px;
@@ -10,11 +10,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   overflow: hidden;
 }
 
-/* 映すのは今の1枚だけ */
+/* 現在のスライドだけを表示する */
 .deck > section { position: absolute; inset: 0; box-sizing: border-box; visibility: hidden; }
 .deck > section.current { visibility: visible; }
 
-/* data-at="2" を付けた要素は、その1枚の2回目のキーで出る */
+/* data-at="2" を付けた要素は、そのスライドで2回目のキー操作時に表示される */
 .deck [data-at] {
   opacity: 0; visibility: hidden;
   transition: opacity var(--dur, 300ms) var(--ease, ease-out), visibility 0s linear var(--dur, 300ms);

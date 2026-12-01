@@ -1,18 +1,18 @@
-/* deck.js: <main class="deck"> の中の <section> を1枚ずつ映し、キーで進める。
+/* deck.js: <main class="deck"> 内の <section> を1枚ずつ表示し、キー操作で進める。
  *
  *   →  Space  Enter  PageDown   次のコマ        ←  PageUp  Backspace   前のコマ
- *   Home  End                   最初と最後      f                      全画面
+ *   Home  End                   最初と最後      f                      全画面表示
  *
- * 1枚の中のコマ:
- *   <section data-steps="2">     キーを2回押すまでこの1枚にいる (data-at があれば、その最大の数になる)
- *   <p data-at="1">              1回目で出る。出ている間は class="on"、出たばかりのコマでは class="now"
- *   section[data-step="2"] ...   今が何回目かは section の data-step に入る。見た目は CSS で好きに書ける
- *   document の deck:change      進むたびに出る。detail は { slide, step, section }
+ * 1スライド内のコマ送り:
+ *   <section data-steps="2">     キーを2回押すまでこのスライドに留まる (data-at がある場合はその最大値を採用)
+ *   <p data-at="1">              1回目で表示。表示中は class="on"、ちょうど表示されたコマでは class="now"
+ *   section[data-step="2"] ...   現在のステップ番号が section の data-step に入る。見た目は CSS で自由に記述できる
+ *   document の deck:change      コマが進むたびに発火。detail は { slide, step, section }
  *
- * 場所は URL の #3.2 (3枚目の2回目) に残る。
+ * 現在位置は URL ハッシュ #3.2 (3枚目の2ステップ目) に保持される。
  *
- * 検査と書き出しのために、今が何コマ目かと全部で何コマかを <html data-frame="4" data-frames="15"> に出す。
- * このファイルを使わずに進行を自分で書くときも、→ で1コマ進めて最後で止め、同じ2つの属性を出す。
+ * 検査と書き出し用に、現在のコマ番号と総コマ数を <html data-frame="4" data-frames="15"> へ出力する。
+ * このファイルを使わず進行制御を独自実装する場合も、→ で1コマ進めて最後で停止させ、同じ2つの属性を出力する。
  */
 (() => {
   const deck = document.querySelector('.deck');

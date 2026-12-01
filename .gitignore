@@ -4,11 +4,11 @@
 !/.claude/skills
 node_modules/
 
-# 自分で足したテーマ。管理するのは既定のテーマだけ
+# 利用者が追加したテーマ（デフォルトテーマのみ Git 管理する）
 /themes/*
 !/themes/default/
 
-# 自分のスライド
+# 作成したスライド
 /decks/
 
 # 検査と書き出しの出力

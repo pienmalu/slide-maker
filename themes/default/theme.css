@@ -1,115 +1,130 @@
-/* 既定のテーマ。
- * 上の :root が変数で、その下が変数を使った見た目。
- * 自分のテーマは node .agents/skills/slide-maker/scripts/theme.mjs new <名前> で作り、まず変数を変える。
- * 変数の名前は変えない。スライドの中の図やグラフも、この変数から色と書体を取る。
+/* デフォルトテーマ。白背景と黒文字だけで構成するモノクロテーマ。有彩色を使わず、サイズ、太さ、余白で強弱を作る。
+ * 冒頭の :root に CSS 変数を定義し、その下に変数を使った共通スタイルを記述する。
+ * 独自テーマは node .agents/skills/slide-maker/scripts/theme.mjs new <名前> で作成し、まず変数の値を変更する。
+ * 変数名は変更しない。スライド内の図やグラフもこの変数から色とフォントを参照する。
  */
 :root {
   /* 色 */
-  --bg: #f6f4ef;            /* 地 */
-  --surface: #ffffff;       /* 箱や表の面 */
-  --ink: #17191c;           /* 字 */
-  --sub: #646a70;           /* 控えめな字 */
-  --line: #cfccc4;          /* 線 */
-  --accent: #0b7a5b;        /* 見てほしい1点 */
-  --accent-soft: #d9efe6;   /* 見てほしい範囲の地 */
-  --warn: #c2362b;          /* 悪い例、誤り */
-  --warn-soft: #f8e1dd;
-  --data-1: #0b7a5b;        /* グラフの系列。1 が主役 */
-  --data-2: #2f3a40;
-  --data-3: #98a19f;
-  --data-4: #d5d9d5;
-  --code-bg: #1f2428;       /* コードの板 */
-  --code-ink: #e9ebe8;
-  --code-key: #7fd1b2;
-  --code-str: #f0c987;
-  --code-dim: #8c959c;
+  --bg: #ffffff;            /* 背景 */
+  --surface: #f1f1f1;       /* ボックスや表の背景 */
+  --ink: #000000;           /* 本文文字 */
+  --sub: #666666;           /* 補助テキスト */
+  --line: #00000029;        /* 罫線、枠線。投影時に消えない濃さ */
+  --accent: #000000;        /* 強調色。有彩色ではなく黒の塗りで示す */
+  --accent-soft: #f1f1f1;   /* 強調領域の背景 */
+  --warn: #c8321e;          /* 悪い例、エラー */
+  --warn-soft: #fbeceb;
+  --data-1: #000000;        /* グラフ系列色（1 が主系列） */
+  --data-2: #666666;
+  --data-3: #a8a8a8;
+  --data-4: #e2e2e2;
+  --code-bg: #f1f1f1;       /* コードブロック背景 */
+  --code-ink: #000000;
+  --code-key: #000000;
+  --code-str: #666666;
+  --code-dim: #707070;
 
-  /* 書体 */
-  --font-sans: "Helvetica Neue", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif;
-  --font-head: "Helvetica Neue", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif;
+  /* フォント。Inter が未インストールの環境では OS 標準フォントを使用 */
+  --font-sans: "Inter", system-ui, -apple-system, "Helvetica Neue", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+  --font-head: "Inter", system-ui, -apple-system, "Helvetica Neue", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
   --font-mono: "SF Mono", "Menlo", "Consolas", "Noto Sans Mono", monospace;
   --w-regular: 400;
-  --w-bold: 600;
-  --w-heavy: 800;
+  --w-bold: 500;
+  --w-heavy: 600;           /* これより太くしない */
 
-  /* 字の大きさ (1920x1080) */
-  --text-hero: 132px;       /* 1枚に1つの山場 */
-  --text-title: 68px;       /* 見出し */
-  --text-lead: 54px;        /* 本体の主役 */
-  --text-body: 42px;        /* 本文 */
-  --text-small: 28px;       /* いちばん小さい字 */
+  /* 文字サイズ (1920x1080) */
+  --text-hero: 136px;       /* ヒーロー見出し */
+  --text-title: 64px;       /* スライド見出し */
+  --text-lead: 50px;        /* リード文 */
+  --text-body: 40px;        /* 本文 */
+  --text-small: 26px;       /* 最小文字サイズ */
   --leading: 1.5;
 
-  /* 形と余白 */
-  --pad: 104px;             /* 画面の端からの余白 */
+  /* 形状と余白 */
+  --pad: 120px;             /* 画面端からの余白 */
   --gap: 40px;
-  --radius: 14px;
-  --stroke: 3px;            /* 線の太さ */
-  --icon-stroke: 2;         /* アイコンの線の太さ */
+  --radius: 10px;
+  --stroke: 2px;            /* 線の太さ */
+  --icon-stroke: 1.5;       /* アイコンの線幅 */
 
-  /* 動き */
-  --dur: 280ms;
+  /* アニメーション */
+  --dur: 240ms;
   --ease: cubic-bezier(.2, .7, .2, 1);
 }
 
 .deck {
   background: var(--bg); color: var(--ink);
   font: var(--w-regular) var(--text-body)/var(--leading) var(--font-sans);
-  font-feature-settings: "palt";
+  font-feature-settings: "palt", "calt", "liga";
+  letter-spacing: -.01em;
   -webkit-font-smoothing: antialiased;
+  --accent-fill: var(--accent);   /* 強調ボックスの背景色。ボックス内で --accent を上書きするため別名で持つ */
 }
-.deck > section { padding: var(--pad); display: flex; flex-direction: column; gap: var(--gap); }
+.deck > section { padding: 96px var(--pad) var(--pad); display: flex; flex-direction: column; gap: var(--gap); }
 .deck > section.center { justify-content: center; }
-/* 見出しの下の中身は、残りの高さの中央に置く */
+/* 見出し下のコンテンツを残りの高さの中央に配置する */
 .deck > section > h2:first-child { margin-bottom: auto; }
 .deck > section > h2:first-child ~ :last-child { margin-bottom: auto; }
 
-/* ページ番号。スライドの枚数で数え、1枚の中のコマでは変わらない。表紙には出さない */
+/* ページ番号。スライド単位で数え、同一スライド内のコマ送りでは変化しない。表紙には表示しない */
 .deck { counter-reset: page; }
 .deck > section { counter-increment: page; }
 .deck > section:not(:first-child)::after {
   content: counter(page);
   position: absolute; right: var(--pad); bottom: calc((var(--pad) - var(--text-small)) / 2);
-  font-size: var(--text-small); line-height: 1; color: var(--sub); font-variant-numeric: tabular-nums;
+  font-size: var(--text-small); font-weight: var(--w-bold); line-height: 1; color: var(--sub); font-variant-numeric: tabular-nums;
 }
 
 .deck h1, .deck h2, .deck h3, .deck p, .deck ul, .deck ol, .deck figure, .deck pre, .deck table { margin: 0; }
-.deck h1 { font: var(--w-heavy) var(--text-hero)/1.15 var(--font-head); letter-spacing: -.01em; }
-.deck h2 { font: var(--w-heavy) var(--text-title)/1.25 var(--font-head); }
-.deck h3 { font: var(--w-bold) var(--text-lead)/1.35 var(--font-head); }
-.deck .lead { font-size: var(--text-lead); line-height: 1.4; }
-.deck small, .deck .small { font-size: var(--text-small); color: var(--sub); }
+/* 大きい文字ほど字間を詰める */
+.deck h1 { font: var(--w-bold) var(--text-hero)/1.12 var(--font-head); letter-spacing: -.03em; }
+.deck h2 { font: var(--w-bold) var(--text-title)/1.2 var(--font-head); letter-spacing: -.02em; }
+.deck h3 { font: var(--w-bold) var(--text-lead)/1.25 var(--font-head); letter-spacing: -.015em; }
+.deck .lead { font-size: var(--text-lead); line-height: 1.35; letter-spacing: -.015em; }
+.deck small, .deck .small { font-size: var(--text-small); font-weight: var(--w-bold); color: var(--sub); }
 .deck strong { font-weight: var(--w-heavy); }
-.deck em { font-style: normal; color: var(--accent); font-weight: var(--w-bold); }
-.deck mark { background: var(--accent-soft); color: inherit; padding: 0 .15em; border-radius: .15em; }
+.deck em { font-style: normal; color: var(--accent); font-weight: var(--w-heavy); }
+/* 見出し内の強調は、それ以外の文字を灰色に落として示す */
+.deck :is(h1, h2):has(em) { color: var(--sub); }
+.deck :is(h1, h2) em { font-weight: inherit; color: var(--ink); }
+.deck mark { background: var(--accent-soft); color: inherit; padding: .05em .3em; border-radius: .3em; }
 .deck .sub { color: var(--sub); }
 .deck ul, .deck ol { padding-left: 1.2em; }
-.deck li + li { margin-top: .4em; }
+.deck li + li { margin-top: .5em; }
 .deck li::marker { color: var(--sub); }
 
-/* 箱。図をHTMLで組むときの面 */
+/* ボックス。通常は細い枠線のみ、強調ボックスは黒塗り（1コマにつき1つまで） */
 .deck .box {
-  background: var(--surface); border: var(--stroke) solid var(--line); border-radius: var(--radius);
-  padding: 28px 36px; box-sizing: border-box;
+  background: transparent; border: var(--stroke) solid var(--line); border-radius: var(--radius);
+  padding: 30px 36px; box-sizing: border-box;
   transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-.deck .box.accent { border-color: var(--accent); background: var(--accent-soft); }
+/* 強調ボックス内では --accent を白に上書きし、黒背景上で埋もれないようにする */
+.deck .box.accent {
+  --accent: var(--bg); --accent-soft: color-mix(in srgb, var(--bg) 20%, transparent);
+  border-color: var(--accent-fill); background: var(--accent-fill); color: var(--bg);
+}
+.deck .box.accent :is(em, strong, mark) { color: inherit; }
+.deck .box.accent li::marker { color: color-mix(in srgb, var(--bg) 64%, transparent); }
+.deck .box.accent :is(small, .small, .sub) { color: color-mix(in srgb, var(--bg) 64%, transparent); }
 
-/* 表 */
+/* 表。横線のみ */
 .deck table { border-collapse: collapse; width: 100%; font-size: var(--text-body); }
-.deck th, .deck td { padding: 18px 24px; text-align: left; border-bottom: var(--stroke) solid var(--line); }
-.deck thead th { font-weight: var(--w-bold); color: var(--sub); font-size: var(--text-small); border-bottom-color: var(--ink); }
+.deck th, .deck td { padding: 20px 0; text-align: left; border-bottom: var(--stroke) solid var(--line); }
+.deck th + th, .deck td + td, .deck th + td { padding-left: 40px; }
+.deck thead th { font-weight: var(--w-bold); color: var(--sub); font-size: var(--text-small); }
+.deck tbody th { font-weight: var(--w-bold); }
 .deck td.num, .deck th.num { text-align: right; font-variant-numeric: tabular-nums; }
-.deck tr.accent td { color: var(--accent); font-weight: var(--w-bold); }
+.deck tr.accent td, .deck tr.accent th { color: var(--accent); font-weight: var(--w-heavy); border-bottom-color: var(--accent); }
 
 /* コード */
-.deck code { font-family: var(--font-mono); font-size: .92em; }
+.deck code { font-family: var(--font-mono); font-size: .9em; letter-spacing: 0; }
 .deck pre {
   background: var(--code-bg); color: var(--code-ink); border-radius: var(--radius);
-  padding: 36px 44px; font: var(--w-regular) 34px/1.55 var(--font-mono); overflow: hidden;
+  padding: 36px 44px; font: var(--w-regular) 32px/1.6 var(--font-mono); letter-spacing: 0; overflow: hidden;
 }
 .deck pre code { font-size: inherit; }
-.deck pre .k { color: var(--code-key); }
+.deck pre .k { color: var(--code-key); font-weight: var(--w-heavy); }
 .deck pre .s { color: var(--code-str); }
 .deck pre .c { color: var(--code-dim); }
 
@@ -118,12 +133,12 @@
 .deck img { display: block; max-width: 100%; max-height: 100%; border-radius: var(--radius); }
 .deck img.cover { width: 100%; height: 100%; object-fit: cover; }
 .deck img.contain { width: 100%; height: 100%; object-fit: contain; }
-.deck figcaption { font-size: var(--text-small); color: var(--sub); }
+.deck figcaption { font-size: var(--text-small); font-weight: var(--w-bold); color: var(--sub); }
 
-/* 並べ方 */
+/* レイアウト */
 .deck .row { display: flex; gap: var(--gap); align-items: center; }
 .deck .cols { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--gap); align-items: start; }
 .deck .grow { flex: 1; min-height: 0; min-width: 0; }
 
-/* スライドの中に書く SVG */
+/* インライン SVG 内のテキスト */
 .deck svg text { font-family: var(--font-sans); fill: var(--ink); }
