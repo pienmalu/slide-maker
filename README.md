@@ -22,6 +22,22 @@ npm パッケージへの依存はない。
 
 エージェントは [.agents/skills/slide-maker/SKILL.md](.agents/skills/slide-maker/SKILL.md) に従い、構成案を提示したうえで `decks/<名前>/deck.html` を作成し、検査と書き出しを行う。`.claude/skills` は `.agents/skills` へのシンボリックリンクである。
 
+### 別のプロジェクトで使う
+
+`.agents/skills/slide-maker/` を、使いたいプロジェクトのスキルディレクトリにコピーする。
+
+```sh
+mkdir -p <プロジェクト>/.claude/skills && cp -R .agents/skills/slide-maker <プロジェクト>/.claude/skills/
+```
+
+そのプロジェクトでエージェントに「スライドを作って」と依頼すると、`slides/` にスライドの置き場が作られ、その中の `decks/<名前>/deck.html` にスライドができる。スキルを新しくしたときは、コピーし直してから、プロジェクトのルートで次のコマンドを実行する。
+
+```sh
+node .claude/skills/slide-maker/scripts/setup.mjs slides
+```
+
+`slides/runtime/` が置き換わる。`slides/themes/` のテーマは上書きされない。
+
 手動で実行する場合は次のコマンドを使う。
 
 ```sh
@@ -39,9 +55,10 @@ node .agents/skills/slide-maker/scripts/export.mjs examples/tour/deck.html
 | パス | 役割 |
 | --- | --- |
 | `.agents/skills/slide-maker/` | スキル本体。規範と手順の `SKILL.md`、検査、書き出し、テーマ作成スクリプト |
-| `runtime/deck.js`、`deck.css` | スライド進行用ランタイム。`<section>` を1枚ずつ表示し、キー操作で1コマ進める |
-| `runtime/icons.js` | アイコン一覧データ。`build-icons.mjs` の生成物 |
-| `themes/default/` | デフォルトテーマ |
+| `.agents/skills/slide-maker/runtime/deck.js`、`deck.css` | スライド進行用ランタイム。`<section>` を1枚ずつ表示し、キー操作で1コマ進める |
+| `.agents/skills/slide-maker/runtime/icons.js` | アイコン一覧データ。`build-icons.mjs` の生成物 |
+| `.agents/skills/slide-maker/themes/default/` | デフォルトテーマ |
+| `runtime`、`themes/default` | スキル内の同名ディレクトリへのシンボリックリンク。このリポジトリのデッキが読み込む |
 | `examples/tour/` | 動作サンプル |
 | `decks/` | 作成したスライドの保存先（Git 管理対象外） |
 
@@ -51,7 +68,7 @@ node .agents/skills/slide-maker/scripts/export.mjs examples/tour/deck.html
 node .agents/skills/slide-maker/scripts/theme.mjs new <名前>
 ```
 
-`themes/default/` が `themes/<名前>/` にコピーされる。`theme.css` 冒頭の CSS 変数を変更し、変数で表せないルールは `STYLE.md` に記述する。スライド側では `<link>` 1行でテーマを指定する。
+デフォルトテーマが `themes/<名前>/` にコピーされる。`theme.css` 冒頭の CSS 変数を変更し、変数で表せないルールは `STYLE.md` に記述する。スライド側では `<link>` 1行でテーマを指定する。
 
 ```html
 <link rel="stylesheet" href="../../themes/<名前>/theme.css">
@@ -102,12 +119,12 @@ Chrome がインストールされていない環境では、ブラウザを使�
 node .agents/skills/slide-maker/scripts/build-icons.mjs
 ```
 
-npm から `lucide-static` 1.73.0 を取得し、バージョン一致とアイコン数を検証したうえで `runtime/icons.js` と `licenses/lucide.txt` を生成する。ネットワーク接続が必要なのはこの実行時のみ。
+npm から `lucide-static` 1.73.0 を取得し、バージョン一致とアイコン数を検証したうえで、スキル内の `runtime/icons.js` と `licenses/lucide.txt` を生成する。ネットワーク接続が必要なのはこの実行時のみ。
 
 ## ライセンス
 
 | 対象 | ライセンス | 参照先 |
 | --- | --- | --- |
 | slide-maker | MIT | [LICENSE](LICENSE) |
-| slide-craft | MIT（`Copyright (c) 2026 cp-20`） | [.agents/skills/slide-maker/LICENSE](.agents/skills/slide-maker/LICENSE) |
-| Lucide | ISC（Feather 由来のアイコンは MIT） | [licenses/lucide.txt](licenses/lucide.txt) |
+| slide-craft | MIT（`Copyright (c) 2026 cp-20`） | [LICENSE](LICENSE) |
+| Lucide | ISC（Feather 由来のアイコンは MIT） | [.agents/skills/slide-maker/licenses/lucide.txt](.agents/skills/slide-maker/licenses/lucide.txt) |

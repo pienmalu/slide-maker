@@ -86,9 +86,9 @@ const SHOTS = !opts['no-shots'];
 let url;
 try { url = deckUrl(target); } catch (e) { die(e.message); }
 
-/* the variables every theme has to define: the ones themes/default/theme.css sets on :root */
+/* the variables every theme has to define: the ones the skill's themes/default/theme.css sets on :root */
 const THEME_VARS = (() => {
-  const file = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../themes/default/theme.css');
+  const file = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../themes/default/theme.css');
   if (!fs.existsSync(file)) return [];
   const root = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').match(/:root\s*\{([^}]*)\}/);
   return root ? [...new Set([...root[1].matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]))] : [];

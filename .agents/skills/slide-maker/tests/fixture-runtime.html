@@ -4,8 +4,8 @@
 <title>runtime fixture</title>
 <!-- Driven by runtime/deck.js. Slide 1 has two steps that change nothing but an SVG fill (data-steps, nothing appears).
      Slide 2 has one data-at step. Five frames in all. Every deck:change is recorded in window.changes. -->
-<link rel="stylesheet" href="../../../../runtime/deck.css">
-<link rel="stylesheet" href="../../../../themes/default/theme.css">
+<link rel="stylesheet" href="../runtime/deck.css">
+<link rel="stylesheet" href="../themes/default/theme.css">
 <style>
   rect { fill: var(--data-3); }
   [data-step="1"] rect { fill: var(--data-2); }
@@ -26,6 +26,6 @@
   window.changes = [];
   document.addEventListener('deck:change', e => window.changes.push(e.detail.slide + '.' + e.detail.step));
 </script>
-<script src="../../../../runtime/icons.js"></script>
-<script src="../../../../runtime/deck.js"></script>
+<script src="../runtime/icons.js"></script>
+<script src="../runtime/deck.js"></script>
 </html>

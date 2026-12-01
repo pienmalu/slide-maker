@@ -6,7 +6,7 @@ node_modules/
 
 # 利用者が追加したテーマ（デフォルトテーマのみ Git 管理する）
 /themes/*
-!/themes/default/
+!/themes/default
 
 # 作成したスライド
 /decks/

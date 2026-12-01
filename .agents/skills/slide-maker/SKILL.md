@@ -16,11 +16,19 @@ description: "発表スライド (LT、登壇、社内発表、論文紹介、�
 - [scripts/export.mjs](scripts/export.mjs): コマごとに1ページの PDF と PPTX を書き出す（§9）。
 - [scripts/theme.mjs](scripts/theme.mjs): 独自のテーマを追加する（§0）。
 
-コマンドはリポジトリのルートディレクトリで実行する。
+`<スキル>` はこの `SKILL.md` があるディレクトリ。スライドの置き場は `runtime/`、`themes/`、`decks/` が並ぶディレクトリ。なければ、プロジェクトのルートで次のコマンドを実行して `slides/` に作る。引数は置き場のパス。
+
+```sh
+node <スキル>/scripts/setup.mjs slides
+```
+
+`runtime/` と `themes/default/` がスキルからコピーされる。スキルを更新したら、同じ置き場を指定してもう一度実行する。`runtime/` は置き換わり、テーマは上書きされない。
+
+以降のコマンドは置き場で実行する。
 
 ## 0. テーマを読む
 
-フォント、配色、表記などのスタイル方針はスキルの外にあるテーマで管理する。各テーマは `themes/<名前>/` ディレクトリで構成し、`theme.css`（CSS 変数と共通スタイル）と `STYLE.md`（変数で表せないルール）を置く。
+フォント、配色、表記などのスタイル方針は置き場のテーマで管理する。各テーマは `themes/<名前>/` ディレクトリで構成し、`theme.css`（CSS 変数と共通スタイル）と `STYLE.md`（変数で表せないルール）を置く。
 
 スタイル方針は次の優先順位で適用する（上ほど優先）。
 
@@ -33,10 +41,10 @@ description: "発表スライド (LT、登壇、社内発表、論文紹介、�
 レビューで指摘を受けたら、同じ問題が他のスライドにないか全体を見直す。今後も継続して適用するルールは、ユーザーの了解を得たうえでテーマに記録する。変数で表せるものは `theme.css`、表せないものは `STYLE.md`、機械判定できるものは `deck-check` のオプションに反映する。`themes/default/` には個人の好みや独自ルールを追記しない。残したいルールができたら、独自のテーマを作成する。
 
 ```sh
-node .agents/skills/slide-maker/scripts/theme.mjs new <名前>
+node <スキル>/scripts/theme.mjs new <名前>
 ```
 
-`themes/default/` が `themes/<名前>/` にコピーされる。追加したテーマは Git の管理対象外になる。まず `theme.css` 冒頭の CSS 変数の値を変更する。変数名は変えない。
+デフォルトテーマが `themes/<名前>/` にコピーされる。まず `theme.css` 冒頭の CSS 変数の値を変更する。変数名は変えない。
 
 ## 1. 進め方
 
@@ -92,7 +100,7 @@ node .agents/skills/slide-maker/scripts/theme.mjs new <名前>
 
 ## 7. デッキの書き方
 
-1つのデッキは `decks/<名前>/deck.html` の単一ファイルで作成する。使用する画像は同じディレクトリに置く。ビルド工程は不要で、ブラウザで開けばそのまま発表できる。`decks/` は Git の管理対象外。動作サンプルは `examples/tour/deck.html` を参照する。
+1つのデッキは `decks/<名前>/deck.html` の単一ファイルで作成する。使用する画像は同じディレクトリに置く。ビルド工程は不要で、ブラウザで開けばそのまま発表できる。
 
 ```html
 <!doctype html>
@@ -118,7 +126,7 @@ node .agents/skills/slide-maker/scripts/theme.mjs new <名前>
 
 - スライドサイズは 1920×1080。`<main class="deck">` 内に1スライド1つの `<section>` で記述する。そのデッキ固有の CSS や JavaScript は `deck.html` 内に自由に書ける。
 - テーマは `<link>` 1行で切り替える。この1行を差し替えると見た目が変わる。
-- 外部 URL からリソースを読み込まない。フォント、スクリプト、画像はリポジトリ内かデッキのディレクトリに配置する。
+- 外部 URL からリソースを読み込まない。フォント、スクリプト、画像は置き場の中かデッキのディレクトリに配置する。
 
 ### コマ
 
@@ -164,7 +172,7 @@ grep -o '^"[^"]*cloud[^"]*"' runtime/icons.js
 全コマを自動検査する。
 
 ```sh
-node .agents/skills/slide-maker/scripts/deck-check.mjs decks/<名前>/deck.html --out <作業用ディレクトリ>/deck-check
+node <スキル>/scripts/deck-check.mjs decks/<名前>/deck.html --out <作業用ディレクトリ>/deck-check
 #   --mid 150  遷移途中も撮影   --help  全オプション
 ```
 
@@ -178,7 +186,7 @@ node .agents/skills/slide-maker/scripts/deck-check.mjs decks/<名前>/deck.html 
 ## 9. 書き出し
 
 ```sh
-node .agents/skills/slide-maker/scripts/export.mjs decks/<名前>/deck.html
+node <スキル>/scripts/export.mjs decks/<名前>/deck.html
 ```
 
 `decks/<名前>/out/` に `<名前>.pdf` と `<名前>.pptx` を出力する。

@@ -31,29 +31,49 @@ slide-maker/
 ├── .gitignore
 ├── .agents/skills/slide-maker/
 │   ├── SKILL.md
-│   ├── LICENSE                  slide-craft のライセンス
+│   ├── LICENSE                  slide-maker と slide-craft のライセンス
 │   ├── references/anti-patterns.md
 │   ├── scripts/
 │   │   ├── deck-check.mjs       自動検査
 │   │   ├── export.mjs           PDF・PPTX 書き出し
+│   │   ├── setup.mjs            スライドの置き場の用意
 │   │   ├── theme.mjs            テーマ作成
 │   │   ├── build-icons.mjs      icons.js の生成
 │   │   └── lib/
 │   │       ├── stepper.mjs      コマ送り制御（検査と書き出しで共通利用）
 │   │       ├── pdf.mjs          画像 PDF 生成
 │   │       └── pptx.mjs         画像 PPTX 生成
+│   ├── runtime/
+│   │   ├── deck.js              スライド進行
+│   │   ├── deck.css             スライド領域の基本スタイル
+│   │   └── icons.js             アイコン一覧（生成物）
+│   ├── themes/default/          デフォルトテーマ
+│   ├── licenses/lucide.txt
 │   └── tests/
-├── runtime/
-│   ├── deck.js                  スライド進行
-│   ├── deck.css                 スライド領域の基本スタイル
-│   └── icons.js                 アイコン一覧（生成物）
-├── themes/default/              デフォルトテーマ
+├── runtime                      スキルの runtime/ へのシンボリックリンク
+├── themes/default               スキルの themes/default/ へのシンボリックリンク
 ├── examples/                    サンプルデッキ
-├── decks/                       作成済みスライド
-└── licenses/lucide.txt
+└── decks/                       作成済みスライド
 ```
 
 `.claude/skills` は `.agents/skills` へのシンボリックリンクである。
+
+スキルは `.agents/skills/slide-maker/` だけで完結し、スクリプトは自身の位置からスキル内のファイルを参照する。
+
+### 3.1 スライドの置き場
+
+デッキは `file://` で開くため、`runtime/` とテーマには相対パスでしか到達できない。そこで `runtime/`、`themes/`、`decks/` が並ぶディレクトリをスライドの置き場とし、デッキは `../../runtime/` と `../../themes/<名前>/` を読み込む。
+
+```sh
+node <スキル>/scripts/setup.mjs <置き場>
+```
+
+- `runtime/` をスキルから置き場へコピーする。すでにあれば置き換える。
+- `themes/default/` は、置き場になければコピーする。あれば変更しない。追加したテーマにも触れない。
+- スキルの更新後に再実行すれば、`runtime/` が新しくなる。
+- 本リポジトリではルートが置き場であり、`runtime` と `themes/default` はスキル内へのシンボリックリンクである。
+
+別プロジェクトへは、`.agents/skills/slide-maker/` をそのプロジェクトのスキルディレクトリにコピーして導入する。置き場はプロジェクトの `slides/` とする。
 
 Git の管理対象外とするファイルは次のとおり。
 
@@ -128,10 +148,10 @@ CSS 変数名とクラス名は `themes/default/theme.css` を基準とする。
 ### 5.3 追加方法
 
 ```sh
-node .agents/skills/slide-maker/scripts/theme.mjs new <名前>
+node <スキル>/scripts/theme.mjs new <名前>
 ```
 
-`themes/default/` を `themes/<名前>/` にコピーする。同名のテーマがすでにある場合は何も変更せず終了する。
+置き場で実行する。スキルの `themes/default/` を置き場の `themes/<名前>/` にコピーする。同名のテーマがすでにある場合は何も変更せず終了する。
 
 ### 5.4 デフォルトテーマ
 
@@ -175,7 +195,7 @@ node .agents/skills/slide-maker/scripts/theme.mjs new <名前>
 node .agents/skills/slide-maker/scripts/build-icons.mjs
 ```
 
-指定バージョンのパッケージを npm から取得し、バージョン一致とアイコン数を検証したうえで `runtime/icons.js` と `licenses/lucide.txt` を出力する。取得済みの `.tgz` ファイルを指定することもできる。ネットワーク接続が必要なのはこの実行時のみ。
+指定バージョンのパッケージを npm から取得し、バージョン一致とアイコン数を検証したうえで スキルの `runtime/icons.js` と `licenses/lucide.txt` を出力する。取得済みの `.tgz` ファイルを指定することもできる。ネットワーク接続が必要なのはこの実行時のみ。
 
 ## 9. 検査
 
@@ -261,9 +281,9 @@ slide-craft から引き継ぐ点は次のとおり。
 
 | 対象 | ライセンス | 参照先 |
 | --- | --- | --- |
-| slide-maker | MIT（slide-craft の著作権表示を併記） | `LICENSE` |
-| slide-craft | MIT（`Copyright (c) 2026 cp-20`） | `.agents/skills/slide-maker/LICENSE`（README にベースである旨を明記） |
-| Lucide | ISC（Feather 由来のアイコンは MIT） | `licenses/lucide.txt` |
+| slide-maker | MIT（slide-craft の著作権表示を併記） | `LICENSE`、`.agents/skills/slide-maker/LICENSE`（同じ内容） |
+| slide-craft | MIT（`Copyright (c) 2026 cp-20`） | 同上（README にベースである旨を明記） |
+| Lucide | ISC（Feather 由来のアイコンは MIT） | `.agents/skills/slide-maker/licenses/lucide.txt` |
 
 ## 13. スコープ外
 
@@ -274,7 +294,3 @@ slide-craft から引き継ぐ点は次のとおり。
 - テキスト選択できる PDF
 - PowerPoint のアニメーション
 - Slidev、Marp、reveal.js への対応
-
-## 14. 未決定事項
-
-1. スキル単体を別プロジェクトへ導入する運用方法。現状は本リポジトリをクローンし、その中でスライドを作成する前提であり、`runtime/` と `themes/` がスキルディレクトリの外に配置されている。

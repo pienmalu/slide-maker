@@ -17,7 +17,7 @@ const VERSION = '1.73.0';
 const INTEGRITY = 'sha512-/FfzdRThAPnDVMk643pzENqYUnxudEON/fyOdh31ZiPiw/seE9VoYeIJPRDTCLDNtnF+5pK6CNwf6IkQMfrJ5w==';   // dist.integrity on the npm registry
 const COUNT = 2055;   // icons in that version; a different number means the package is not what we expect
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');   // the skill directory
 const die = msg => { console.error('build-icons: ' + msg); process.exit(2); };
 
 async function tarball() {
