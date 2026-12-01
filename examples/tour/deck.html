@@ -20,7 +20,6 @@
   .icons sm-icon { font-size: 168px; }
   .icons code { display: block; margin-top: 16px; font-size: 34px; color: var(--sub); }
   .shot { border: var(--stroke) solid var(--line); box-sizing: border-box; }
-  .checks td { font-size: var(--text-lead); padding: 26px 24px; }
 
   .scale text { font-size: 42px; }
   .scale .value { font-variant-numeric: tabular-nums; fill: var(--sub); }
@@ -102,13 +101,15 @@
 
   <section>
     <h2>検査が止めるもの</h2>
-    <table class="checks">
+    <table>
       <tbody>
+        <tr><td><code>frame-count</code></td><td>合わないコマの数</td></tr>
         <tr><td><code>text-overlap</code></td><td>字と字の重なり</td></tr>
         <tr><td><code>off-screen</code></td><td>画面の外に出た字</td></tr>
         <tr><td><code>broken-image</code></td><td>読み込めない画像</td></tr>
         <tr><td><code>unknown-icon</code></td><td>表に無いアイコンの名前</td></tr>
-        <tr><td><code>undefined-var</code></td><td>テーマに無い変数</td></tr>
+        <tr><td><code>external-url</code></td><td>外部からの読み込み</td></tr>
+        <tr><td><code>theme-var</code></td><td>テーマに無い変数</td></tr>
       </tbody>
     </table>
   </section>
