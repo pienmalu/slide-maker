@@ -38,6 +38,8 @@ checks (default level):
   unknown-icon      error  an icon name that is not in runtime/icons.js
   external-url      error  something loaded from another site (fonts, scripts, images must be local)
   theme-var         error  no theme is loaded, or the theme lacks a variable that themes/default defines
+  page-number       error  a slide other than the cover shows no page number, or the deck has no slides
+                           (<main class="deck"> with one <section> per slide)
   raw-color         warn   a color value written in the deck instead of a theme variable
   small-text        warn   text below --min-font
   thin-weight       warn   font-weight below 400
@@ -65,7 +67,7 @@ function die(msg) { console.error('deck-check: ' + msg); process.exit(2); }
 const num = (k, d) => { const v = opts[k] == null ? d : Number(opts[k]); if (!Number.isFinite(v) || v < 0) die(`--${k} must be a non-negative number`); return v; };
 
 const KINDS = { 'frame-count': 'error', 'text-overlap': 'error', 'off-screen': 'error', 'broken-image': 'error', 'unknown-icon': 'error',
-  'external-url': 'error', 'theme-var': 'error', 'raw-color': 'warn', 'small-text': 'warn', 'thin-weight': 'warn',
+  'external-url': 'error', 'theme-var': 'error', 'page-number': 'error', 'raw-color': 'warn', 'small-text': 'warn', 'thin-weight': 'warn',
   'mono-outside-code': 'warn', 'space-jp-digit': 'warn', 'fullwidth-paren': 'warn' };
 const list = s => (s || '').split(',').map(x => x.trim()).filter(Boolean);
 for (const k of [...list(opts.ignore), ...list(opts.error)]) if (!KINDS[k]) die(`unknown check "${k}"`);
@@ -139,6 +141,18 @@ const MEASURE = `(() => {
   const missing = vars.filter(v => !root.getPropertyValue(v).trim());
   if (vars.length && missing.length === vars.length) out.push(['theme-var', 'no theme is loaded (link themes/<name>/theme.css)']);
   else for (const v of missing) out.push(['theme-var', 'the theme does not define ' + v]);
+
+  // page number: the theme draws it as generated content on the slide (a counter or a digit in ::before / ::after).
+  // The cover, the first slide, has none. Text nodes do not include it, so the checks above never see it.
+  const slides = [...document.querySelectorAll('.deck > section')];
+  const numbered = el => ['::before', '::after'].some(p => {
+    const s = getComputedStyle(el, p);
+    return /counter\\(|[0-9]/.test(s.content) && s.display !== 'none' && s.visibility === 'visible' && +s.opacity > 0.05 && !s.color.endsWith(', 0)') && parseFloat(s.fontSize) > 0;
+  });
+  if (!slides.length) out.push(['page-number', 'no slides to number: write each slide as a <section> in <main class="deck">']);
+  slides.forEach((s, i) => {
+    if (i && s.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !numbered(s)) out.push(['page-number', 'slide ' + (i + 1) + ' shows no page number']);
+  });
 
   // colors written in the deck itself: <style> in the page, style="", and SVG color attributes
   const COLOR = /#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\\b|\\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\\(/i;

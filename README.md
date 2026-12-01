@@ -70,6 +70,7 @@ node .agents/skills/slide-maker/scripts/theme.mjs new <名前>
 | `unknown-icon` | エラー | 表に無いアイコンの名前 |
 | `external-url` | エラー | 外部の URL からの読み込み |
 | `theme-var` | エラー | テーマを読んでいない。テーマに変数が欠けている |
+| `page-number` | エラー | 表紙のほかに、ページ番号が出ていないスライドがある。`<main class="deck">` の中に `<section>` が無い |
 | `raw-color` | 警告 | デッキに直接書いた色の値 |
 | `small-text` | 警告 | `--min-font` (既定 24px、1920 幅換算) 未満の文字 |
 | `thin-weight` | 警告 | font-weight 400 未満 |

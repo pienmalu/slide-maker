@@ -45,6 +45,7 @@ test('finds every frame and the planted problems', { skip: !hasChrome && 'no Chr
   assert.deepEqual(at(r.report, 'mono-outside-code'), [4]);
   assert.deepEqual(at(r.report, 'frame-count'), [1], 'this deck does not state its frames');
   assert.deepEqual(at(r.report, 'theme-var'), [1, 2, 3, 4, 5, 6], 'this deck loads no theme');
+  assert.deepEqual(at(r.report, 'page-number'), [1, 2, 3, 4, 5, 6], 'this deck has no <main class="deck">');
   assert.ok(r.report.findings.some(f => f.kind === 'raw-color' && f.msg.includes('.hl')), 'colors written in the deck');
   assert.ok(fs.existsSync(path.join(r.out, 'sheet-1.png')));
   assert.ok(fs.existsSync(path.join(r.out, 'frame-006.png')));
@@ -65,6 +66,17 @@ test('counts frames by the counter the deck states', { skip: !hasChrome && 'no C
   for (const d of [r.out, lie.out]) fs.rmSync(d, { recursive: true, force: true });
 });
 
+test('every slide but the cover needs a page number', { skip: !hasChrome && 'no Chrome' }, () => {
+  const r = runOn(path.join(here, 'fixture-pages.html'));
+  assert.equal(r.status, 1, r.stderr);
+  assert.equal(r.report.frames, 4);
+  assert.deepEqual(at(r.report, 'page-number'), [3, 4], 'the cover needs none, slide 2 has one from the theme');
+  assert.deepEqual(r.report.findings.filter(f => f.kind !== 'page-number'), []);
+  const off = runOn(path.join(here, 'fixture-pages.html'), '--ignore', 'page-number');
+  assert.equal(off.status, 0, off.stdout + off.stderr);
+  for (const d of [r.out, off.out]) fs.rmSync(d, { recursive: true, force: true });
+});
+
 test('--ignore, --error and --no-shots', { skip: !hasChrome && 'no Chrome' }, () => {
   const r = run('--ignore', 'text-overlap,off-screen,frame-count,theme-var', '--error', 'fullwidth-paren', '--no-shots');
   assert.equal(r.status, 1, 'fullwidth-paren promoted to error');
@@ -72,7 +84,7 @@ test('--ignore, --error and --no-shots', { skip: !hasChrome && 'no Chrome' }, ()
   assert.equal(r.report.findings.find(f => f.kind === 'fullwidth-paren').level, 'error');
   assert.ok(!fs.existsSync(path.join(r.out, 'frame-001.png')));
   assert.ok(fs.existsSync(path.join(r.out, 'sheet-1.png')));
-  const clean = run('--ignore', 'text-overlap,off-screen,small-text,thin-weight,space-jp-digit,fullwidth-paren,mono-outside-code,frame-count,theme-var,raw-color');
+  const clean = run('--ignore', 'text-overlap,off-screen,small-text,thin-weight,space-jp-digit,fullwidth-paren,mono-outside-code,frame-count,theme-var,page-number,raw-color');
   assert.equal(clean.status, 0, clean.stdout + clean.stderr);
   for (const d of [r.out, clean.out]) fs.rmSync(d, { recursive: true, force: true });
 });
