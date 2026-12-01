@@ -26,7 +26,8 @@ export function deckUrl(target) {
   return 'file://' + path.resolve(target);
 }
 
-const KEYCODES = { ArrowRight: [39, 'ArrowRight'], ArrowDown: [40, 'ArrowDown'], PageDown: [34, 'PageDown'], ' ': [32, 'Space'], Enter: [13, 'Enter'] };
+const KEYCODES = { ArrowRight: [39, 'ArrowRight'], ArrowDown: [40, 'ArrowDown'], PageDown: [34, 'PageDown'], ' ': [32, 'Space'], Enter: [13, 'Enter'],
+  ArrowLeft: [37, 'ArrowLeft'], ArrowUp: [38, 'ArrowUp'], PageUp: [33, 'PageUp'], Home: [36, 'Home'], End: [35, 'End'], Backspace: [8, 'Backspace'] };
 
 /* in page: a signature of everything visible (positions, opacity, colors), to tell frames apart
    and to know when the layout has stopped moving. Canvas pixels are not included on purpose. */
@@ -52,17 +53,19 @@ const COUNTER = `(() => {
 
 const BUSY = `document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime !== Infinity)`;
 
-/* Start Chrome, open the deck, and return the handles the callers need. Call close() when done. */
-export async function openDeck(url, { width, height, scale = 1, key = 'ArrowRight', wait = 150, settle: settleMax = 2500 }) {
+/* Start Chrome, open the deck, and return the handles the callers need. Call close() when done.
+   fileAccess: false starts Chrome the way a person opens a file, without --allow-file-access-from-files. */
+export async function openDeck(url, { width, height, scale = 1, key = 'ArrowRight', wait = 150, settle: settleMax = 2500, fileAccess = true }) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-check-'));
   const chrome = spawn(findChrome(), ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
-    `--window-size=${width},${height}`, '--force-device-scale-factor=1', '--allow-file-access-from-files', '--remote-debugging-port=0',
+    `--window-size=${width},${height}`, '--force-device-scale-factor=1', ...(fileAccess ? ['--allow-file-access-from-files'] : []), '--remote-debugging-port=0',
     `--user-data-dir=${tmp}`, 'about:blank'], { stdio: 'ignore' });
   const exited = new Promise(res => chrome.once('exit', res));
   let ws;
   const waiting = new Map();
   let id = 0, loadFired = false;
   const requests = [];   // every URL the page asked for
+  const errors = [];     // uncaught exceptions and console.error calls in the page
   const cdp = (method, params = {}) => new Promise((res, rej) => {
     const me = ++id;
     const timer = setTimeout(() => { waiting.delete(me); rej(new Error(method + ' timed out')); }, 60000);
@@ -97,6 +100,8 @@ export async function openDeck(url, { width, height, scale = 1, key = 'ArrowRigh
       if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); }
       else if (m.method === 'Page.loadEventFired') loadFired = true;
       else if (m.method === 'Network.requestWillBeSent') requests.push(m.params.request.url);
+      else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+      else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map(a => a.value ?? a.description).join(' '));
     };
     const evaluate = async expression => {
       const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
@@ -127,18 +132,19 @@ export async function openDeck(url, { width, height, scale = 1, key = 'ArrowRigh
       }
       return last;
     };
-    const press = async () => {
-      const [code, name] = KEYCODES[key] || [key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0, key];
-      for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key, code: name, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code });
+    const press = async (k = key) => {
+      const [code, name] = KEYCODES[k] || [k.length === 1 ? k.toUpperCase().charCodeAt(0) : 0, k];
+      for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: k, code: name, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code });
     };
 
     await cdp('Page.enable');
     await cdp('Network.enable');
+    await cdp('Runtime.enable');
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: width < height });
     await navigate(url);
     await evaluate('document.fonts.ready.then(() => true)');
     await evaluate('window.focus(), document.body && document.body.focus && document.body.focus(), true');
-    return { cdp, evaluate, navigate, screenshot, settle, press, close, requests };
+    return { cdp, evaluate, navigate, screenshot, settle, press, close, requests, errors };
   } catch (e) { await close(); throw e; }
 }
 

@@ -36,7 +36,10 @@ slide-maker/
 │   │   ├── export.mjs           書き出し
 │   │   ├── theme.mjs            テーマを足す
 │   │   ├── build-icons.mjs      icons.js を作る
-│   │   └── lib/stepper.mjs      コマを進める。検査と書き出しが同じものを使う
+│   │   └── lib/
+│   │       ├── stepper.mjs      コマを進める。検査と書き出しが同じものを使う
+│   │       ├── pdf.mjs          画像の PDF を書く
+│   │       └── pptx.mjs         画像の PPTX を書く
 │   └── tests/
 ├── runtime/
 │   ├── deck.js                  進行
