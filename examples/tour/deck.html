@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>slide-maker</title>
+<link rel="stylesheet" href="../../runtime/deck.css">
+<link rel="stylesheet" href="../../themes/default/theme.css">
+<style>
+  /* この1本だけの見た目。色、書体、太さはテーマの変数から取る */
+  svg { display: block; overflow: visible; }
+  .node rect { fill: var(--surface); stroke: var(--line); stroke-width: var(--stroke); transition: fill var(--dur) var(--ease), stroke var(--dur) var(--ease); }
+  .node text { font-size: 42px; font-weight: var(--w-bold); text-anchor: middle; }
+  .node [data-icon] { color: var(--sub); }
+  .wire { fill: none; stroke: var(--ink); stroke-width: var(--stroke); marker-end: url(#arrow); }
+  #arrow path { fill: var(--ink); }
+  .callout { font-size: 42px; font-weight: var(--w-bold); text-anchor: middle; }
+  svg text.callout { fill: var(--accent); }
+  [data-step="2"] .node.focus rect { fill: var(--accent-soft); stroke: var(--accent); }
+
+  .icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--gap); text-align: center; margin-bottom: 56px; }
+  .icons sm-icon { font-size: 168px; }
+  .icons code { display: block; margin-top: 16px; font-size: 34px; color: var(--sub); }
+  .shot { border: var(--stroke) solid var(--line); box-sizing: border-box; }
+  .checks td { font-size: var(--text-lead); padding: 26px 24px; }
+
+  .scale text { font-size: 42px; }
+  .scale .value { font-variant-numeric: tabular-nums; fill: var(--sub); }
+  .scale rect { fill: var(--data-3); transition: fill var(--dur) var(--ease); }
+  .scale .floor text { transition: fill var(--dur) var(--ease); }
+  [data-step="1"] .scale .floor rect { fill: var(--data-1); }
+  [data-step="1"] .scale .floor text { fill: var(--accent); font-weight: var(--w-bold); }
+
+  .frames { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+  .frames .box { padding: 0; aspect-ratio: 16 / 9; }
+  .frames svg { width: 100%; height: 100%; }
+  .frames rect { fill: var(--data-4); }
+  .frames rect.focus { fill: var(--accent); }
+  .frames path { fill: none; stroke: var(--ink); stroke-width: var(--stroke); }
+</style>
+
+<main class="deck">
+
+  <section class="center">
+    <h1>slide-maker</h1>
+    <p class="lead sub">HTML で書いて、PDF と PPTX で渡す</p>
+  </section>
+
+  <section>
+    <h2>キーを押すたびに1コマ</h2>
+    <svg viewBox="0 0 1712 620" width="1712" height="620">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker>
+      </defs>
+      <g class="node">
+        <rect x="0" y="190" width="420" height="240" rx="14"/>
+        <g data-icon="file-code" transform="translate(174 226) scale(3)"></g>
+        <text x="210" y="378">deck.html</text>
+      </g>
+      <g class="node focus">
+        <rect x="646" y="190" width="420" height="240" rx="14"/>
+        <g data-icon="globe" transform="translate(820 226) scale(3)"></g>
+        <text x="856" y="378">Chrome</text>
+      </g>
+      <g class="node">
+        <rect x="1292" y="40" width="420" height="240" rx="14"/>
+        <g data-icon="file-text" transform="translate(1466 76) scale(3)"></g>
+        <text x="1502" y="228">PDF</text>
+      </g>
+      <g class="node">
+        <rect x="1292" y="340" width="420" height="240" rx="14"/>
+        <g data-icon="presentation" transform="translate(1466 376) scale(3)"></g>
+        <text x="1502" y="528">PPTX</text>
+      </g>
+      <g data-at="1">
+        <path class="wire" d="M440 310H628"/>
+        <path class="wire" d="M1086 310H1180V160H1274"/>
+        <path class="wire" d="M1086 310H1180V460H1274"/>
+      </g>
+      <text class="callout" x="856" y="510" data-at="2">1コマずつ撮る</text>
+    </svg>
+  </section>
+
+  <section>
+    <h2>アイコンは名前で引く</h2>
+    <div class="icons">
+      <div><sm-icon name="server"></sm-icon><code>server</code></div>
+      <div><sm-icon name="database"></sm-icon><code>database</code></div>
+      <div><sm-icon name="cloud"></sm-icon><code>cloud</code></div>
+      <div><sm-icon name="lock"></sm-icon><code>lock</code></div>
+      <div><sm-icon name="mail"></sm-icon><code>mail</code></div>
+      <div><sm-icon name="search"></sm-icon><code>search</code></div>
+    </div>
+    <pre><code><span class="k">&lt;sm-icon</span> name=<span class="s">"server"</span><span class="k">&gt;&lt;/sm-icon&gt;</span>   <span class="c">&lt;!-- Lucide の2,055個 --&gt;</span></code></pre>
+  </section>
+
+  <section>
+    <h2>画像は同じフォルダに置く</h2>
+    <figure class="grow">
+      <div class="grow"><img class="contain shot" src="frame.png" alt=""></div>
+      <figcaption>検査が撮った、このスライドの4コマ目</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>検査が止めるもの</h2>
+    <table class="checks">
+      <tbody>
+        <tr><td><code>text-overlap</code></td><td>字と字の重なり</td></tr>
+        <tr><td><code>off-screen</code></td><td>画面の外に出た字</td></tr>
+        <tr><td><code>broken-image</code></td><td>読み込めない画像</td></tr>
+        <tr><td><code>unknown-icon</code></td><td>表に無いアイコンの名前</td></tr>
+        <tr><td><code>undefined-var</code></td><td>テーマに無い変数</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>字の大きさは5段</h2>
+    <svg class="scale" viewBox="0 0 1712 700" width="1712" height="700">
+      <g transform="translate(0 0)"><text x="0" y="75">hero</text><rect x="220" y="14" width="1200" height="92" rx="6"/><text class="value" x="1444" y="75">132px</text></g>
+      <g transform="translate(0 145)"><text x="0" y="75">title</text><rect x="220" y="14" width="618" height="92" rx="6"/><text class="value" x="862" y="75">68px</text></g>
+      <g transform="translate(0 290)"><text x="0" y="75">lead</text><rect x="220" y="14" width="491" height="92" rx="6"/><text class="value" x="735" y="75">54px</text></g>
+      <g transform="translate(0 435)"><text x="0" y="75">body</text><rect x="220" y="14" width="382" height="92" rx="6"/><text class="value" x="626" y="75">42px</text></g>
+      <g class="floor" transform="translate(0 580)"><text x="0" y="75">small</text><rect x="220" y="14" width="255" height="92" rx="6"/><text class="value" x="499" y="75">28px</text>
+        <text x="680" y="75" data-at="1">これより小さくしない</text></g>
+    </svg>
+  </section>
+
+  <section>
+    <h2>1枚は section 1つ</h2>
+    <pre><code><span class="k">&lt;main</span> class=<span class="s">"deck"</span><span class="k">&gt;</span>
+  <span class="k">&lt;section&gt;</span>
+    <span class="k">&lt;h2&gt;</span>見出し<span class="k">&lt;/h2&gt;</span>
+    <span class="k">&lt;p</span> data-at=<span class="s">"1"</span><span class="k">&gt;</span>キーを1回押すと出る<span class="k">&lt;/p&gt;</span>
+  <span class="k">&lt;/section&gt;</span>
+<span class="k">&lt;/main&gt;</span></code></pre>
+  </section>
+
+  <section>
+    <h2>書き出すと、1コマが1ページ</h2>
+    <div class="frames">
+      <div class="box"><svg viewBox="0 0 480 270">
+        <rect x="60" y="95" width="80" height="80" rx="8"/><rect x="200" y="95" width="80" height="80" rx="8"/><rect x="340" y="95" width="80" height="80" rx="8"/>
+      </svg></div>
+      <div class="box" data-at="1"><svg viewBox="0 0 480 270">
+        <rect x="60" y="95" width="80" height="80" rx="8"/><rect x="200" y="95" width="80" height="80" rx="8"/><rect x="340" y="95" width="80" height="80" rx="8"/>
+        <path d="M140 135H200M280 135H340"/>
+      </svg></div>
+      <div class="box" data-at="2"><svg viewBox="0 0 480 270">
+        <rect x="60" y="95" width="80" height="80" rx="8"/><rect class="focus" x="200" y="95" width="80" height="80" rx="8"/><rect x="340" y="95" width="80" height="80" rx="8"/>
+        <path d="M140 135H200M280 135H340"/>
+      </svg></div>
+    </div>
+    <p class="lead" data-at="3">3コマだから、PDF は<em>3ページ</em></p>
+  </section>
+
+  <section class="center">
+    <pre><code><span class="c"># 検査</span>
+node .agents/skills/slide-maker/scripts/deck-check.mjs decks/talk/deck.html
+<span class="c"># 書き出し</span>
+node .agents/skills/slide-maker/scripts/export.mjs decks/talk/deck.html</code></pre>
+  </section>
+
+</main>
+<script src="../../runtime/icons.js"></script>
+<script src="../../runtime/deck.js"></script>
+</html>

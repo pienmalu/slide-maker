@@ -1,0 +1,120 @@
+/* 既定のテーマ。
+ * 上の :root が変数で、その下が変数を使った見た目。
+ * 自分のテーマは node .agents/skills/slide-maker/scripts/theme.mjs new <名前> で作り、まず変数を変える。
+ * 変数の名前は変えない。スライドの中の図やグラフも、この変数から色と書体を取る。
+ */
+:root {
+  /* 色 */
+  --bg: #f6f4ef;            /* 地 */
+  --surface: #ffffff;       /* 箱や表の面 */
+  --ink: #17191c;           /* 字 */
+  --sub: #646a70;           /* 控えめな字 */
+  --line: #cfccc4;          /* 線 */
+  --accent: #0b7a5b;        /* 見てほしい1点 */
+  --accent-soft: #d9efe6;   /* 見てほしい範囲の地 */
+  --warn: #c2362b;          /* 悪い例、誤り */
+  --warn-soft: #f8e1dd;
+  --data-1: #0b7a5b;        /* グラフの系列。1 が主役 */
+  --data-2: #2f3a40;
+  --data-3: #98a19f;
+  --data-4: #d5d9d5;
+  --code-bg: #1f2428;       /* コードの板 */
+  --code-ink: #e9ebe8;
+  --code-key: #7fd1b2;
+  --code-str: #f0c987;
+  --code-dim: #8c959c;
+
+  /* 書体 */
+  --font-sans: "Helvetica Neue", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif;
+  --font-head: "Helvetica Neue", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif;
+  --font-mono: "SF Mono", "Menlo", "Consolas", "Noto Sans Mono", monospace;
+  --w-regular: 400;
+  --w-bold: 600;
+  --w-heavy: 800;
+
+  /* 字の大きさ (1920x1080) */
+  --text-hero: 132px;       /* 1枚に1つの山場 */
+  --text-title: 68px;       /* 見出し */
+  --text-lead: 54px;        /* 本体の主役 */
+  --text-body: 42px;        /* 本文 */
+  --text-small: 28px;       /* いちばん小さい字 */
+  --leading: 1.5;
+
+  /* 形と余白 */
+  --pad: 104px;             /* 画面の端からの余白 */
+  --gap: 40px;
+  --radius: 14px;
+  --stroke: 3px;            /* 線の太さ */
+  --icon-stroke: 2;         /* アイコンの線の太さ */
+
+  /* 動き */
+  --dur: 280ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+.deck {
+  background: var(--bg); color: var(--ink);
+  font: var(--w-regular) var(--text-body)/var(--leading) var(--font-sans);
+  font-feature-settings: "palt";
+  -webkit-font-smoothing: antialiased;
+}
+.deck > section { padding: var(--pad); display: flex; flex-direction: column; gap: var(--gap); }
+.deck > section.center { justify-content: center; }
+/* 見出しの下の中身は、残りの高さの中央に置く */
+.deck > section > h2:first-child { margin-bottom: auto; }
+.deck > section > h2:first-child ~ :last-child { margin-bottom: auto; }
+
+.deck h1, .deck h2, .deck h3, .deck p, .deck ul, .deck ol, .deck figure, .deck pre, .deck table { margin: 0; }
+.deck h1 { font: var(--w-heavy) var(--text-hero)/1.15 var(--font-head); letter-spacing: -.01em; }
+.deck h2 { font: var(--w-heavy) var(--text-title)/1.25 var(--font-head); }
+.deck h3 { font: var(--w-bold) var(--text-lead)/1.35 var(--font-head); }
+.deck .lead { font-size: var(--text-lead); line-height: 1.4; }
+.deck small, .deck .small { font-size: var(--text-small); color: var(--sub); }
+.deck strong { font-weight: var(--w-heavy); }
+.deck em { font-style: normal; color: var(--accent); font-weight: var(--w-bold); }
+.deck mark { background: var(--accent-soft); color: inherit; padding: 0 .15em; border-radius: .15em; }
+.deck .sub { color: var(--sub); }
+.deck ul, .deck ol { padding-left: 1.2em; }
+.deck li + li { margin-top: .4em; }
+.deck li::marker { color: var(--sub); }
+
+/* 箱。図をHTMLで組むときの面 */
+.deck .box {
+  background: var(--surface); border: var(--stroke) solid var(--line); border-radius: var(--radius);
+  padding: 28px 36px; box-sizing: border-box;
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.deck .box.accent { border-color: var(--accent); background: var(--accent-soft); }
+
+/* 表 */
+.deck table { border-collapse: collapse; width: 100%; font-size: var(--text-body); }
+.deck th, .deck td { padding: 18px 24px; text-align: left; border-bottom: var(--stroke) solid var(--line); }
+.deck thead th { font-weight: var(--w-bold); color: var(--sub); font-size: var(--text-small); border-bottom-color: var(--ink); }
+.deck td.num, .deck th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.deck tr.accent td { color: var(--accent); font-weight: var(--w-bold); }
+
+/* コード */
+.deck code { font-family: var(--font-mono); font-size: .92em; }
+.deck pre {
+  background: var(--code-bg); color: var(--code-ink); border-radius: var(--radius);
+  padding: 36px 44px; font: var(--w-regular) 34px/1.55 var(--font-mono); overflow: hidden;
+}
+.deck pre code { font-size: inherit; }
+.deck pre .k { color: var(--code-key); }
+.deck pre .s { color: var(--code-str); }
+.deck pre .c { color: var(--code-dim); }
+
+/* 画像 */
+.deck figure { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.deck img { display: block; max-width: 100%; max-height: 100%; border-radius: var(--radius); }
+.deck img.cover { width: 100%; height: 100%; object-fit: cover; }
+.deck img.contain { width: 100%; height: 100%; object-fit: contain; }
+.deck figcaption { font-size: var(--text-small); color: var(--sub); }
+
+/* 並べ方 */
+.deck .row { display: flex; gap: var(--gap); align-items: center; }
+.deck .cols { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--gap); align-items: start; }
+.deck .grow { flex: 1; min-height: 0; min-width: 0; }
+
+/* スライドの中に書く SVG */
+.deck svg text { font-family: var(--font-sans); fill: var(--ink); }
