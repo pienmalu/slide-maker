@@ -1,22 +1,13 @@
 # slide-maker
 
-AI エージェントに「スライドを作って」と頼むだけで、HTML の発表資料を作成し、全コマを自動で検査してから PDF と PPTX に書き出す。
+**スライド作りは超シンプルに終わらせて、話す練習に時間を使おう！！**
 
-固定テンプレートは使わない。スライド1枚ごとに合う表現を選んで HTML で記述し、ヘッドレス Chrome で全コマを撮影して文字の重なりやはみ出しがないか確認してから書き出す。必要なのは Node.js 22 以上と Chrome だけで、外部の npm パッケージは必要ない。
+AI にスライドを作らせると、中身のない宣伝文句、派手なグラデーションと影、どれも同じ3列カードになりがちです。かといって凝ったデザインを頑張らせても、今は良く見える見た目がすぐ次の「AI っぽさ」に変わるだけ。好みやセンスが要るデザインは、そもそも LLM がいちばん苦手なところです。
+
+だから `slide-maker` は装飾を思い切って削ぎ落とした AI エージェント向けスキルにしました！
+白と黒をベースに超シンプルに組んで、伝わる文章と図、崩れを防ぐ自動検査に集中させています。「スライドを作って」と頼めば PDF と PPTX まで一気に仕上がるので、あとは話す練習に時間を使ってください！！
 
 ![サンプルスライド（examples/tour/deck.html）](examples/tour/preview.png)
-
-[slide-craft](https://github.com/cp-20/slide-craft) をベースに制作手順とルールを引き継ぎ、テーマの切り替え、Lucide アイコン、PDF と PPTX の書き出し機能を追加した。
-
-- 固定テンプレートを使わず、スライド1枚ごとに HTML で直接記述する。
-- 見た目はテーマとして分けており、`<link>` 1行で配色とフォントを切り替えられる。追加した独自テーマは Git の管理対象外になる。
-- Lucide アイコン 2,055種を `<sm-icon name="server">` の1行で配置できる。
-- ヘッドレス Chrome で全コマを撮影し、文字の重なりやはみ出しなど14項目を自動検査する。
-- キー操作で進む1コマごとに、PDF は1ページ、PPTX は1スライドとして書き出す。
-
-## サンプルスライド
-
-`examples/tour/deck.html` をブラウザで開くと、そのまま発表に使える。`→` で1コマ進み、`←` で戻る。`f` で全画面表示に切り替わる。
 
 <details>
 <summary>全17コマの一覧画像を見る（examples/tour/sheet.png）</summary>
@@ -25,30 +16,60 @@ AI エージェントに「スライドを作って」と頼むだけで、HTML 
 
 </details>
 
-## 動作要件
+`examples/tour/deck.html` をブラウザで開くと、そのままスライドとして動かせます（`→` で進む、`←` で戻る、`f` で全画面）。
 
-- Node.js 22 以上
-- Chrome または Chromium
+## 使い方は2ステップだけ！
 
-本体の実行に外部の npm パッケージは不要である。
+### 1. スキルを入れる
 
-## 使い方
-
-使いたいプロジェクトでスキルをインストールする。
+使いたいプロジェクトで次のコマンドを1行実行します。
 
 ```sh
 npx skills add pienmalu/slide-maker
 ```
 
-すべてのプロジェクトで使う場合は `-g` を付ける。エージェントに「`https://github.com/pienmalu/slide-maker` を導入して」と伝えてもよい。
+すべてのプロジェクトで使いたいときは `-g` を付けてください。エージェントに「`https://github.com/pienmalu/slide-maker` を導入して」と伝えるだけでも OK です！
 
-導入後、エージェントに「スライドを作って」と依頼する。エージェントは [.agents/skills/slide-maker/SKILL.md](.agents/skills/slide-maker/SKILL.md) に従い、作業ディレクトリ（`slides/`）の初期化から構成案の確認、`slides/decks/<名前>/deck.html` の作成、自動検査、書き出しまで進める。
+### 2. あとは頼むだけ
 
-スキルを `npx skills update` で更新したあとも、次回のスライド作成や修正時にエージェントが `slides/runtime/` を最新版へ自動で同期する。`slides/themes/` 内のテーマは上書きされない。
+エージェントに「スライドを作って」と話しかけてください。
 
-### 手動実行
+まず構成案を出してくれるので、内容を確認して返事をするだけです！あとは [.agents/skills/slide-maker/SKILL.md](.agents/skills/slide-maker/SKILL.md) に沿って、作業ディレクトリ（`slides/`）の用意から `slides/decks/<名前>/deck.html` の作成、自動検査、PDF と PPTX の書き出しまで全部進めてくれます。
 
-検査スクリプトと書き出しスクリプトは単体でも実行できる。
+- 必要なのは Node.js 22 以上と Chrome（または Chromium）だけ！本体の実行に外部の npm パッケージは要りません。
+- `npx skills update` で更新したあとも、次回の作成や修正時に `slides/runtime/` が自動で最新に同期されます。`slides/themes/` に作った独自テーマは上書きされません。
+
+## できること
+
+| 特徴 | 内容 |
+| --- | --- |
+| 1枚ごとに合うレイアウト | 固定テンプレートを使わず、内容に合う図や配置を HTML で直接組みます |
+| 渡す前の自動チェック | ヘッドレス Chrome で全コマを撮影し、文字の重なりやはみ出しなど14項目を検査します |
+| テーマで着せ替え | 色やフォントをテーマに分けて管理でき、`<link>` 1行で切り替えられます |
+| 見た目のまま書き出し | キー操作で進む1コマごとに、PDF は1ページ、PPTX は1スライドとして書き出します |
+| 2,055種のアイコン | Lucide アイコンを `<sm-icon name="server">` の1行で配置できます |
+
+[slide-craft](https://github.com/cp-20/slide-craft) の制作手順とルールをベースに、テーマ切り替え、Lucide アイコン、PDF と PPTX の書き出し機能を追加しています。
+
+## くわしい使い方と仕様
+
+### テーマを作る
+
+```sh
+node .agents/skills/slide-maker/scripts/theme.mjs new <名前>
+```
+
+実行すると、デフォルトテーマが `themes/<名前>/` にコピーされます。`theme.css` 冒頭の CSS 変数を書き換え、CSS 変数で表せないルールは `STYLE.md` に書いてください。追加した独自テーマは Git の管理対象外になります。
+
+スライド側では `<link>` 1行でテーマを切り替えます。
+
+```html
+<link rel="stylesheet" href="../../themes/<名前>/theme.css">
+```
+
+### 自動検査と書き出しを単体で実行する
+
+検査スクリプトと書き出しスクリプトはコマンド単体でも動かせます。
 
 ```sh
 # 全コマの自動検査と一覧画像の生成
@@ -58,33 +79,12 @@ node .agents/skills/slide-maker/scripts/deck-check.mjs examples/tour/deck.html
 node .agents/skills/slide-maker/scripts/export.mjs examples/tour/deck.html
 ```
 
-## ディレクトリ構成
+- 書き出し先: `decks/<名前>/out/` に `<名前>.pdf` と `<名前>.pptx` を出力します。
+- 書き出しの仕組み: 検査と同じコマ送りで静止状態を撮影して1ページずつ画像化します。見た目は崩れませんが、テキストの選択や PowerPoint 上での編集はできず、アニメーションも付きません。
+- 検査のオプション: `--ignore` で項目の除外、`--error` で警告のエラー化ができます。意図的に重ねている要素には `data-check-ignore` 属性を付けてください。全オプションは `--help` で確認できます。
 
-| パス | 役割 |
-| --- | --- |
-| `.agents/skills/slide-maker/` | スキル本体。ルールと手順をまとめた `SKILL.md` と、検査、書き出し、テーマ作成の各スクリプト |
-| `.agents/skills/slide-maker/runtime/deck.js`、`deck.css` | スライド進行用のランタイム。`<section>` を1枚ずつ表示し、キー操作で1コマ進める |
-| `.agents/skills/slide-maker/runtime/icons.js` | アイコン一覧のデータ。`build-icons.mjs` で生成する |
-| `.agents/skills/slide-maker/themes/default/` | デフォルトテーマ（白背景と黒文字のモノクロテーマ） |
-| `runtime`、`themes/default` | スキル内の同名ディレクトリへのシンボリックリンク。このリポジトリ内のスライドから参照する |
-| `examples/tour/` | サンプルスライドとプレビュー画像 |
-| `decks/` | 作成したスライドの保存先（Git 管理対象外） |
-
-## テーマ
-
-```sh
-node .agents/skills/slide-maker/scripts/theme.mjs new <名前>
-```
-
-実行すると、デフォルトテーマが `themes/<名前>/` にコピーされる。`theme.css` 冒頭の CSS 変数を変更し、CSS 変数で表せないルールは `STYLE.md` に記述する。スライド側では `<link>` 1行でテーマを切り替える。
-
-```html
-<link rel="stylesheet" href="../../themes/<名前>/theme.css">
-```
-
-## 検査
-
-全コマを順に進めてスクリーンショットを撮影し、自動検出できる問題を一覧で出力する。あわせて16コマごとにまとめた一覧画像（コンタクトシート）も生成する。
+<details>
+<summary>自動検査の14項目を見る（16コマごとの一覧画像も生成されます）</summary>
 
 | 項目 | デフォルト | 検出内容 |
 | --- | --- | --- |
@@ -103,31 +103,34 @@ node .agents/skills/slide-maker/scripts/theme.mjs new <名前>
 | `space-jp-digit` | 警告 | 数字と日本語の間に空白がある |
 | `fullwidth-paren` | 警告 | コード領域以外に全角括弧が使われている |
 
-`--ignore` で検査を除外でき、`--error` で警告をエラー扱いに変更できる。意図的に重ねている要素には `data-check-ignore` 属性を付ける。全オプションは `--help` で確認できる。
+</details>
 
-## 書き出し
+<details>
+<summary>ディレクトリ構成を見る</summary>
 
-`decks/<名前>/out/` に `<名前>.pdf` と `<名前>.pptx` を出力する。
+| パス | 役割 |
+| --- | --- |
+| `.agents/skills/slide-maker/` | スキル本体。ルールと手順をまとめた `SKILL.md` と、検査、書き出し、テーマ作成の各スクリプト |
+| `.agents/skills/slide-maker/runtime/deck.js`、`deck.css` | スライド進行用のランタイム。`<section>` を1枚ずつ表示し、キー操作で1コマ進めます |
+| `.agents/skills/slide-maker/runtime/icons.js` | アイコン一覧のデータ。`build-icons.mjs` で生成します |
+| `.agents/skills/slide-maker/themes/default/` | デフォルトテーマ（白背景と黒文字のモノクロテーマ） |
+| `runtime`、`themes/default` | スキル内の同名ディレクトリへのシンボリックリンク。このリポジトリ内のスライドから参照します |
+| `examples/tour/` | サンプルスライドとプレビュー画像 |
+| `decks/` | 作成したスライドの保存先（Git 管理対象外） |
 
-- 1コマにつき PDF は1ページ、PPTX は1スライドとして書き出す。
-- 各ページは静止状態の1コマを撮影した画像で構成される。テキストの選択や PowerPoint 上での編集はできず、アニメーションも付かない。
-- コマの進め方は検査スクリプトと共通のため、検査で確認したコマがそのままページになる。
+</details>
 
-## テスト
+### テストとアイコン一覧の再生成
 
 ```sh
+# テスト（Chrome がない環境ではブラウザを使うテストをスキップ）
 node --test .agents/skills/slide-maker/tests/*.test.mjs
-```
 
-Chrome がインストールされていない環境では、ブラウザを使うテストをスキップする。
-
-## アイコン一覧の再生成
-
-```sh
+# アイコン一覧の再生成（lucide-static 1.73.0 を取得し、runtime/icons.js と licenses/lucide.txt を生成）
 node .agents/skills/slide-maker/scripts/build-icons.mjs
 ```
 
-npm から `lucide-static` 1.73.0 を取得し、バージョンの一致とアイコン数を確認したうえで、スキル内の `runtime/icons.js` と `licenses/lucide.txt` を生成する。ネットワーク接続が必要なのはこの実行時のみである。
+ネットワーク接続が必要なのは `build-icons.mjs` の実行時だけです。
 
 ## ライセンス
 
