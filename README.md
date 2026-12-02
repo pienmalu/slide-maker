@@ -1,5 +1,7 @@
 # slide-maker
 
+![slide-maker の紹介スライド（examples/intro/deck.html）](examples/intro/preview.gif)
+
 **スライド作りは超シンプルに終わらせて、話す練習に時間を使おう！！**
 
 いかにも AI っぽいスライドは嫌われがちです。
