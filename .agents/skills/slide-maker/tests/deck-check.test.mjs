@@ -38,6 +38,7 @@ test('finds every frame and the planted problems', { skip: !hasChrome && 'no Chr
   assert.deepEqual(at(r.report, 'text-overlap'), [2]);
   assert.ok(!r.report.findings.some(f => f.msg.includes('意図的な背景')), 'data-check-ignore is honored');
   assert.deepEqual(at(r.report, 'small-text'), [3]);
+  assert.ok(r.report.findings.some(f => f.kind === 'small-text' && f.msg.includes('黒の小さな注釈')), 'opaque black text is checked');
   assert.deepEqual(at(r.report, 'thin-weight'), [3]);
   assert.deepEqual(at(r.report, 'off-screen'), [3]);
   assert.deepEqual(at(r.report, 'space-jp-digit'), [4], 'code is exempt');

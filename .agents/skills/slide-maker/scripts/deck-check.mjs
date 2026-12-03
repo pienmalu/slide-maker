@@ -98,6 +98,8 @@ const THEME_VARS = (() => {
 const MEASURE = `(() => {
   const scale = innerWidth / 1920, out = [];
   const JP = /[\\u3040-\\u30ff\\u4e00-\\u9fff]/;
+  // a fully transparent color: rgba(r, g, b, 0) or color(... / 0). Opaque black, rgb(0, 0, 0), also ends in ", 0)".
+  const clear = c => /^rgba\\(.*,\\s*0\\)$|\\/\\s*0\\)$/.test(c);
   const isCode = el => !!el.closest(${JSON.stringify(CODE_SEL)});
   const runs = [], tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n;
@@ -106,7 +108,7 @@ const MEASURE = `(() => {
     if (!t || !el || el.closest('script,style,noscript,template,[aria-hidden=true],[data-check-ignore]')) continue;
     if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const cs = getComputedStyle(el);
-    if (+cs.opacity < 0.05 || cs.color.endsWith(', 0)')) continue;
+    if (+cs.opacity < 0.05 || clear(cs.color)) continue;
     const r = document.createRange(); r.selectNodeContents(n);
     const rects = [...r.getClientRects()].filter(b => b.width > 0.5 && b.height > 0.5);
     if (!rects.length) continue;
@@ -147,7 +149,7 @@ const MEASURE = `(() => {
   const slides = [...document.querySelectorAll('.deck > section')];
   const numbered = el => ['::before', '::after'].some(p => {
     const s = getComputedStyle(el, p);
-    return /counter\\(|[0-9]/.test(s.content) && s.display !== 'none' && s.visibility === 'visible' && +s.opacity > 0.05 && !s.color.endsWith(', 0)') && parseFloat(s.fontSize) > 0;
+    return /counter\\(|[0-9]/.test(s.content) && s.display !== 'none' && s.visibility === 'visible' && +s.opacity > 0.05 && !clear(s.color) && parseFloat(s.fontSize) > 0;
   });
   if (!slides.length) out.push(['page-number', 'no slides to number: write each slide as a <section> in <main class="deck">']);
   slides.forEach((s, i) => {
