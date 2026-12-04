@@ -3,39 +3,98 @@
 <meta charset="utf-8">
 <title>slide-maker</title>
 <link rel="stylesheet" href="../../runtime/deck.css">
-<link rel="stylesheet" href="../../themes/x-light/theme.css">
+<link rel="stylesheet" href="../../themes/default/theme.css">
 <style>
-  .deck > section.one { justify-content: flex-start; gap: 0; }
-  .deck .one > h2 { margin-bottom: 0; }
-  .deck .points { list-style: none; padding: 0; margin: auto 0; display: flex; flex-direction: column; gap: 88px; }
-  .deck .points li { margin: 0; }
-  .points b {
-    display: block; color: var(--strong, var(--ink)); font-family: var(--font-head); font-weight: var(--w-heavy);
-    font-size: calc(var(--text-title) * 1.25); line-height: 1.2; letter-spacing: -.02em;
-  }
-  .points p { margin-top: 20px; font-size: var(--text-lead); line-height: 1.3; color: var(--sub); }
-  .points [data-at] {
-    transform: translateY(32px);
-    transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s linear var(--dur);
-  }
-  .deck section.current .points [data-at].on { transform: none; transition-delay: 0s; }
+  /* 図は 1920x1080 の SVG をスライド全面に重ねて描く。座標と文字サイズがそのまま px になる */
+  .fig { position: absolute; inset: 0; display: block; }
+  .fig text { font-size: 56px; font-weight: var(--w-heavy); letter-spacing: -.02em; }
+  .fig .sub { fill: var(--sub); }
+  .fig .mid { text-anchor: middle; }
+  .deck { --move: calc(var(--dur) * 3); }
+  .deck h2 { font-size: 80px; letter-spacing: -.03em; position: relative; z-index: 1; }
+
+  /* 1 時間の内訳。1本の帯の分け目を動かす */
+  .cover .name { font-weight: var(--w-heavy); letter-spacing: -.01em; }
+  .deck .cover h1 { font-size: 190px; line-height: 1.1; letter-spacing: -.045em; margin: 70px 0 0 -.06em; }
+  .cover .make { fill: var(--data-4); x: 120px; width: 1176px; transition: width var(--move) ease-in-out; }
+  .cover .talk { fill: var(--ink); x: 1304px; width: 496px; transition: x var(--move) ease-in-out, width var(--move) ease-in-out; }
+  .cover .talk-name { transition: transform var(--move) ease-in-out; }
+  .cover[data-step="1"] .make { width: 336px; }
+  .cover[data-step="1"] .talk { x: 464px; width: 1336px; }
+  .cover[data-step="1"] .talk-name { transform: translateX(-840px); }
+
+  /* 2 形の列。右端がいまで、キーを押すたびに1つ分だけ昔へずれる（間隔 340px） */
+  .s-slop .belt { transition: transform var(--move) ease-in-out; }
+  .s-slop[data-step="1"] .belt { transform: translateX(-340px); }
+  .s-slop[data-step="2"] .belt { transform: translateX(-680px); }
+  .s-slop .belt > * { color: var(--data-3); fill: currentColor; transition: color var(--move) ease-in-out, opacity var(--dur) var(--ease); }
+  .s-slop .belt .ring { fill: none; stroke: currentColor; stroke-width: 44; }
+  .s-slop .k5, .s-slop .k6,
+  .s-slop:is([data-step="1"], [data-step="2"]) .k0, .s-slop[data-step="2"] .k1 { opacity: 0; }
+  .s-slop:is([data-step="1"], [data-step="2"]) .k5, .s-slop[data-step="2"] .k6 { opacity: 1; }
+  .s-slop .k4, .s-slop[data-step="1"] .k5, .s-slop[data-step="2"] .k6 { color: var(--ink); }
+  .s-slop:is([data-step="1"], [data-step="2"]) .k4 { color: var(--data-3); }
+  .s-slop .brace { fill: none; stroke: var(--sub); stroke-width: var(--stroke); }
+  .s-slop .axis { fill: none; stroke: var(--data-3); stroke-width: var(--stroke); }
+  .s-slop .tip { fill: var(--data-3); }
+  .s-slop .when { font-size: 48px; font-weight: var(--w-bold); }
+
+  /* 3 箇条書き */
+  .deck .s-list ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 56px; }
+  .deck .s-list li + li { margin-top: 0; }
+  .deck .s-list li { font: var(--w-heavy) 104px/1.2 var(--font-head); letter-spacing: -.04em; display: flex; align-items: center; gap: .4em; }
+  .s-list li::before { content: ""; flex: none; width: .26em; height: .26em; border-radius: 50%; background: var(--ink); }
+  .s-list [data-at] { transform: translateY(32px); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s linear var(--dur); }
+  .deck .s-list.current [data-at].on { transform: none; transition-delay: 0s; }
 </style>
 
 <main class="deck">
-  <section class="one">
-    <h2>slide-maker</h2>
-    <ul class="points">
-      <li data-at="1"><b>話すためのスライドスキル</b></li>
-      <li data-at="2">
-        <b>いまの良いデザインは次の AI Slop になる！</b>
-        <p>いまの AI Slop も昔は良いデザインとされていたはず</p>
-      </li>
-      <li data-at="3">
-        <b>簡単なアニメーションは重要かも！</b>
-        <p>ただの箇条書きでも伝わりやすい</p>
-      </li>
+
+  <!-- 1 -->
+  <section class="cover" data-steps="1">
+    <span class="name">slide-maker</span>
+    <h1>話すための<br>スライドスキル</h1>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <text class="sub" x="120" y="784">スライド作り</text>
+      <text class="talk-name" x="1304" y="784">話す練習</text>
+      <rect class="make" y="816" height="120"/>
+      <rect class="talk" y="816" height="120"/>
+    </svg>
+  </section>
+
+  <!-- 2 -->
+  <section class="s-slop" data-steps="2">
+    <h2>いまの良いデザインは次の AI Slop になる！</h2>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <text class="mid sub" x="770" y="392">AI Slop</text>
+      <path class="brace" d="M160 470 Q160 440 190 440 H740 Q770 440 770 410 Q770 440 800 440 H1350 Q1380 440 1380 470"/>
+      <text class="mid" x="1620" y="392">良いデザイン</text>
+      <g class="belt">
+        <polygon class="k0" transform="translate(260 620)" points="0,-104 116,92 -116,92"/>
+        <rect class="k1" transform="translate(600 620)" x="-92" y="-92" width="184" height="184"/>
+        <polygon class="k2" transform="translate(940 620)" points="0,-116 116,0 0,116 -116,0"/>
+        <polygon class="k3" transform="translate(1280 620)" points="-108,0 -54,-94 54,-94 108,0 54,94 -54,94"/>
+        <circle class="k4" transform="translate(1620 620)" r="104"/>
+        <circle class="k5 ring" transform="translate(1960 620)" r="80"/>
+        <polygon class="k6" transform="translate(2300 620)" points="-36,-104 36,-104 36,-36 104,-36 104,36 36,36 36,104 -36,104 -36,36 -104,36 -104,-36 -36,-36"/>
+      </g>
+      <path class="axis" d="M160 840 H1730"/>
+      <polygon class="tip" points="1760,840 1730,826 1730,854"/>
+      <text class="when mid sub" x="260" y="914">昔</text>
+      <text class="when mid sub" x="1620" y="914">いま</text>
+    </svg>
+  </section>
+
+  <!-- 3 -->
+  <section class="s-list">
+    <h2>簡単なアニメーションは重要かも！</h2>
+    <ul>
+      <li>ただの箇条書きでも</li>
+      <li data-at="1">動かすだけで</li>
+      <li data-at="2">インパクトがでる！</li>
     </ul>
   </section>
+
 </main>
 <script src="../../runtime/icons.js"></script>
 <script src="../../runtime/deck.js"></script>

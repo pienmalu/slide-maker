@@ -5,78 +5,109 @@
 <link rel="stylesheet" href="../../runtime/deck.css">
 <link rel="stylesheet" href="../../themes/default/theme.css">
 <style>
-  /* 表紙 */
+  /* 図は 1920x1080 の SVG をスライド全面に重ねて描く。座標と文字サイズがそのまま px になる */
+  .fig { position: absolute; inset: 0; display: block; }
+  .deck > section > h2 { position: relative; z-index: 1; }
+
+  /* 共通パーツ。箱、線、矢じり、中括弧、ラベル */
+  .fig text { font-size: 40px; font-weight: var(--w-bold); letter-spacing: -.01em; }
+  .fig .sub { fill: var(--sub); }
+  .fig .mid { text-anchor: middle; }
+  .fig .end { text-anchor: end; }
+  .fig .name { font-size: 56px; font-weight: var(--w-heavy); letter-spacing: -.02em; }
+  .fig .num { font-weight: var(--w-heavy); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .node rect { fill: var(--bg); stroke: var(--ink); stroke-width: var(--stroke); }
+  .node text { text-anchor: middle; dominant-baseline: central; }
+  .node.key rect { fill: var(--ink); }
+  .node.key text { fill: var(--bg); }
+  .edge { fill: none; stroke: var(--ink); stroke-width: var(--stroke); }
+  .head { fill: var(--ink); }
+  .lead-line { fill: none; stroke: var(--sub); stroke-width: var(--stroke); }
+
+  /* 動き。移動と変形は --move、線は始点から伸ばす */
+  .deck { --move: calc(var(--dur) * 3); }
+  .draw { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset var(--move) ease-in-out; }
+
+  /* 1 表紙 */
   .cover { justify-content: space-between; }
   .cover header { display: flex; justify-content: space-between; align-items: baseline; }
   .cover .name { font-weight: var(--w-heavy); letter-spacing: -.01em; }
   .deck .cover h1 { font-size: 216px; line-height: 1.08; letter-spacing: -.045em; margin-left: -.06em; }
 
-  /* 比較の型。左によくある出力、右に slide-maker の出力を同じ大きさで並べる */
-  .pair { display: grid; grid-template-columns: 800px 1fr 800px; grid-template-rows: auto 450px; gap: 20px 0; }
-  .pair .label { grid-row: 1; font-size: var(--text-small); font-weight: var(--w-bold); color: var(--sub); line-height: 1; }
-  .pair .label.r { grid-column: 3; }
-  .pair .arrow { grid-row: 2; grid-column: 2; place-self: center; font-size: 48px; color: var(--sub); }
-  .pair .mini { grid-row: 2; }
-  .pair .mini.r { grid-column: 3; }
-  .mini { position: relative; width: 800px; height: 450px; box-sizing: border-box; border-radius: var(--radius); overflow: hidden; }
-  .mini.clean { background: var(--bg); border: var(--stroke) solid var(--line); padding: 44px 48px; display: flex; flex-direction: column; }
-  .mini svg { display: block; }
+  /* 2 問題点。再現したスライドの該当箇所から線を引き、隣に名前を置く */
+  .s-issues .shot { position: absolute; left: 120px; top: 224px; transform: scale(.96); transform-origin: 0 0; }
+  .s-issues[data-step="1"] .d1, .s-issues[data-step="2"] .d1, .s-issues[data-step="3"] .d1,
+  .s-issues[data-step="2"] .d2, .s-issues[data-step="3"] .d2,
+  .s-issues[data-step="3"] .d3 { stroke-dashoffset: 0; }
 
-  /* 2枚目: 問題点の番号 */
-  .s-issues .body { display: grid; grid-template-columns: 1000px 1fr; gap: 80px; align-items: center; }
-  .s-issues .shot { position: relative; }
-  .pin {
-    display: inline-flex; align-items: center; justify-content: center; flex: none;
-    width: 52px; height: 52px; border-radius: 50%; background: var(--warn); color: var(--bg);
-    font-size: 28px; font-weight: var(--w-heavy); line-height: 1; font-variant-numeric: tabular-nums;
+  /* 3 文章。同じ文を残したまま、削る語を消して事実を大きくする */
+  .copy { transition: font-size var(--move) ease-in-out; font-size: 48px; line-height: 1.6; }
+  .copy .t { display: block; font-size: 64px; font-weight: var(--w-bold); line-height: 1.35; letter-spacing: -.02em; margin-bottom: 28px; }
+  .copy .ph { white-space: nowrap; }
+  .copy b { font-size: 48px; font-weight: inherit; line-height: 1; transition: font-size var(--move) ease-in-out; }
+  .cut {
+    text-decoration: line-through 4px transparent;
+    transition: color var(--dur) var(--ease), text-decoration-color var(--dur) var(--ease),
+      font-size var(--move) ease-in-out, margin var(--move) ease-in-out, opacity var(--dur) var(--ease);
   }
-  .shot .pin { position: absolute; outline: 6px solid var(--bg); }
-  .issues { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 56px; }
-  .issues li { display: flex; gap: 28px; align-items: flex-start; margin: 0; }
-  .issues li .pin { margin-top: 6px; }
-  .issues b { display: block; font-size: var(--text-lead); font-weight: var(--w-bold); line-height: 1.3; letter-spacing: -.015em; }
-  .issues p { color: var(--sub); }
+  .s-words[data-step="1"] .cut, .s-words[data-step="2"] .cut { color: var(--sub); text-decoration-color: var(--warn); }
+  .s-words[data-step="2"] .cut {
+    font-size: 0; margin: 0; opacity: 0; visibility: hidden;
+    transition: font-size var(--move) ease-in-out, margin var(--move) ease-in-out, opacity var(--dur) var(--ease), visibility 0s linear var(--move);
+  }
+  .s-words[data-step="2"] .copy { font-size: 72px; font-weight: var(--w-bold); letter-spacing: -.02em; }
+  .s-words[data-step="2"] .copy b { font-size: 122px; font-weight: var(--w-heavy); letter-spacing: -.04em; }
 
-  /* 3枚目: 文言 */
-  .deck .m-title { font-size: 44px; line-height: 1.35; font-weight: var(--w-bold); letter-spacing: -.02em; }
-  .deck .m-body { font-size: 32px; line-height: 1.6; margin-top: 28px; }
-  .cut { text-decoration: line-through 3px transparent; transition: color var(--dur) var(--ease), text-decoration-color var(--dur) var(--ease); }
-  [data-step="1"] .cut, [data-step="2"] .cut { color: var(--sub); text-decoration-color: var(--warn); }
-  .deck .m-big { margin-top: auto; font-size: 56px; line-height: .9; font-weight: var(--w-bold); letter-spacing: -.02em; white-space: nowrap; }
-  .m-big b { font-size: 168px; font-weight: var(--w-bold); letter-spacing: -.05em; margin: 0 .04em; }
-  .m-big .to { color: var(--sub); margin: 0 .3em; }
+  /* 4 見た目。同じグラフから装飾を外し、導入後の棒だけを濃くする */
+  .s-look .title { font-size: 48px; fill: var(--bg); transition: fill var(--dur) var(--ease), transform var(--move) ease-in-out; }
+  .s-look .deco, .s-look .grid, .s-look .val.rest { transition: opacity var(--dur) var(--ease); }
+  .s-look .grid line { stroke: var(--line); stroke-width: var(--stroke); }
+  .s-look .grid text { font-size: 32px; fill: var(--sub); }
+  .s-look .bar { rx: 28px; transition: rx var(--move) ease-in-out; }
+  .s-look .before { fill: var(--data-4); }
+  .s-look .after { fill: var(--data-1); }
+  .s-look .val { font-size: 44px; }
+  .s-look[data-step="1"] .title { fill: var(--ink); transform: translateX(-96px); }
+  .s-look[data-step="1"] :is(.deco, .grid, .val.rest) { opacity: 0; }
+  .s-look[data-step="1"] .bar { rx: 0; }
 
-  /* 4枚目と5枚目の SVG */
-  .mini svg text { font-size: 24px; }
-  .mini svg .t { font-size: 32px; font-weight: var(--w-bold); letter-spacing: -.015em; }
-  .mini svg .v { font-weight: var(--w-bold); }
-  .mini svg .sub { fill: var(--sub); }
-  .bar-a { fill: var(--data-4); }
-  .bar-b { fill: var(--data-1); }
-  .node rect { fill: var(--bg); stroke: var(--ink); stroke-width: var(--stroke); }
-  .node text { font-size: 26px; text-anchor: middle; }
-  .node.key rect { fill: var(--ink); }
-  .node.key text { fill: var(--bg); font-weight: var(--w-bold); }
-  .edge { fill: none; stroke: var(--ink); stroke-width: var(--stroke); }
-  .head { fill: var(--ink); }
-  .elabel { fill: var(--sub); text-anchor: middle; font-weight: var(--w-bold); }
+  /* 5 レイアウト。3枚のカードを箱に変え、分岐を1本ずつ足す */
+  .s-flow .card { fill: var(--bg); stroke: var(--ink); stroke-width: 0; transition: x var(--move) ease-in-out, y var(--move) ease-in-out, width var(--move) ease-in-out, height var(--move) ease-in-out, rx var(--move) ease-in-out, stroke-width var(--move) ease-in-out, fill var(--dur) var(--ease), filter var(--move) ease-in-out; }
+  .s-flow .c1 { x: 120px; y: 360px; width: 520px; height: 420px; rx: 36px; }
+  .s-flow .c2 { x: 700px; y: 360px; width: 520px; height: 420px; rx: 36px; }
+  .s-flow .c3 { x: 1280px; y: 360px; width: 520px; height: 420px; rx: 36px; }
+  .s-flow:is([data-step="1"], [data-step="2"], [data-step="3"]) .card { stroke-width: var(--stroke); rx: 10px; height: 130px; }
+  .s-flow:is([data-step="1"], [data-step="2"], [data-step="3"]) .c1 { y: 505px; width: 300px; }
+  .s-flow:is([data-step="1"], [data-step="2"], [data-step="3"]) .c2 { x: 560px; y: 505px; width: 480px; }
+  .s-flow:is([data-step="1"], [data-step="2"], [data-step="3"]) .c3 { x: 1460px; y: 725px; width: 340px; }
+  .s-flow .in { transition: opacity var(--dur) var(--ease); }
+  .s-flow .in .no { font-size: 110px; font-weight: var(--w-heavy); letter-spacing: -.03em; }
+  .s-flow .in .ttl { font-size: 56px; }
+  .s-flow:is([data-step="1"], [data-step="2"], [data-step="3"]) .in { opacity: 0; }
+  .s-flow .lbl { text-anchor: middle; dominant-baseline: central; opacity: 0; transition: opacity var(--dur) var(--ease), fill var(--dur) var(--ease); }
+  .s-flow:is([data-step="1"], [data-step="2"], [data-step="3"]) .lbl { opacity: 1; transition-delay: var(--move), 0s; }
+  .s-flow .late { opacity: 0; transition: opacity var(--dur) var(--ease); }
+  .s-flow:is([data-step="1"], [data-step="2"], [data-step="3"]) .late.l1 { opacity: 1; transition-delay: calc(var(--move) * 2); }
+  .s-flow:is([data-step="1"], [data-step="2"], [data-step="3"]) .draw.l1 { stroke-dashoffset: 0; transition-delay: var(--move); }
+  .s-flow:is([data-step="2"], [data-step="3"]) .draw.l2 { stroke-dashoffset: 0; }
+  .deck .s-flow.current .l2[data-at].on { transition-delay: var(--move); }
+  .s-flow[data-step="3"] .c3 { fill: var(--ink); }
+  .s-flow[data-step="3"] .t3 { fill: var(--bg); }
 
-  /* 6枚目: 会話 */
-  .chat { display: flex; flex-direction: column; gap: 36px; }
-  .chat .you { align-self: flex-end; background: var(--surface); border-radius: var(--radius); padding: 20px 36px; }
-  .deck .plan { width: 1040px; font-size: 36px; }
-  .deck .plan :is(th, td) { padding: 12px 0; }
-  .deck .plan thead th { padding-top: 0; }
-  .deck .plan .n { width: 64px; padding-left: 0; color: var(--sub); font-variant-numeric: tabular-nums; font-weight: var(--w-bold); }
-  .deck .plan .n + * { padding-left: 0; }
-  .files { display: flex; gap: 20px; }
-  .files code { font-size: 32px; border: var(--stroke) solid var(--line); border-radius: var(--radius); padding: 14px 26px; }
+  /* 6 進め方。上の段が頼む人の発言、下の段がエージェントの作業 */
+  .s-ask:is([data-step="1"], [data-step="2"], [data-step="3"]) .e1,
+  .s-ask:is([data-step="2"], [data-step="3"]) .e2,
+  .s-ask[data-step="3"] .e3 { stroke-dashoffset: 0; }
+  .deck .s-ask.current .after[data-at].on { transition-delay: calc(var(--move) + var(--i, 0) * 80ms); }
+  .s-ask .e4 { transition-delay: var(--move); }
 
-  /* 7枚目: 仕組み */
-  .deck .base :is(th, td) { padding-top: 36px; padding-bottom: 36px; }
-  .deck .base th { width: 480px; }
+  /* 7 特徴。左に特徴、右にその中身を同じ行で並べる */
+  .deck .feats { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 68px; }
+  .deck .feats li { margin: 0; display: flex; align-items: baseline; gap: .4em; font: var(--w-heavy) 80px/1.1 var(--font-head); letter-spacing: -.035em; white-space: nowrap; }
+  .feats li::before { content: ""; flex: none; align-self: center; width: .24em; height: .24em; border-radius: 50%; background: var(--ink); }
+  .feats li span { margin-left: auto; font: var(--w-bold) 48px/1.1 var(--font-sans); letter-spacing: -.015em; color: var(--sub); }
 
-  /* 8枚目: 始め方 */
+  /* 8 始め方 */
   .start { display: flex; flex-direction: column; gap: 72px; }
   .start pre { font-size: 40px; padding: 48px 56px; }
   .start .say { font-size: 112px; line-height: 1.1; font-weight: var(--w-bold); letter-spacing: -.04em; margin-left: -.45em; }
@@ -84,7 +115,7 @@
 
 <!-- よくある AI スライドの再現。悪い例なので色と装飾を直接指定し、検査から外す -->
 <style data-check-ignore>
-  .ai { background: #f5f3ff; color: #1e2140; font-family: var(--font-sans); letter-spacing: 0; }
+  .ai { width: 1000px; height: 562px; border-radius: var(--radius); overflow: hidden; background: #f5f3ff; color: #1e2140; letter-spacing: 0; }
   .ai b { font-weight: 700; }
   .ai-band {
     height: 160px; display: flex; align-items: center; justify-content: center; gap: 18px;
@@ -105,19 +136,10 @@
   .ai-card:nth-child(2) .ai-dot { background: linear-gradient(135deg, #22d3a6, #3ba7ff); box-shadow: 0 8px 20px rgba(34, 211, 166, .35); }
   .ai-card:nth-child(3) .ai-dot { background: linear-gradient(135deg, #7b5cff, #c05cff); box-shadow: 0 8px 20px rgba(123, 92, 255, .35); }
 
-  .ai-sm-band { height: 96px; padding: 0 36px; justify-content: flex-start; font-size: 30px; gap: 14px; }
-  .ai-sm-band sm-icon { font-size: 34px; }
-  .ai-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 36px 36px; }
-  .ai-step {
-    background: #fff; border-radius: 22px; padding: 22px 22px; box-sizing: border-box;
-    box-shadow: 0 14px 30px rgba(76, 52, 200, .18); display: flex; flex-direction: column; gap: 6px;
-  }
-  .ai-step .no {
-    font-size: 60px; font-weight: 800; line-height: 1; letter-spacing: -.02em;
-    background: linear-gradient(135deg, #7b5cff, #3ba7ff); -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  .ai-step b { font-size: 28px; margin-top: 10px; }
-  .ai-step span { font-size: 24px; color: #6a6e8c; line-height: 1.45; }
+  .s-look .deco.bars { filter: drop-shadow(0 14px 16px rgba(76, 52, 200, .3)); }
+  .deck .s-flow .in .no { fill: url(#no); }
+  .s-flow .card { filter: drop-shadow(0 18px 40px rgba(76, 52, 200, .22)); }
+  .s-flow:is([data-step="1"], [data-step="2"], [data-step="3"]) .card { filter: drop-shadow(0 0 0 rgba(76, 52, 200, 0)); }
 </style>
 
 <main class="deck">
@@ -131,177 +153,170 @@
     <h1>話すための<br>スライドを作る</h1>
   </section>
 
-  <!-- 2 -->
+  <!-- 2 再現したスライドは 1000x562 を 0.96 倍で置く（960x540、右端 x=1080、下端 y=764） -->
   <section class="s-issues">
     <h2>AI が作ったスライドに多い3つの問題</h2>
-    <div class="body">
-      <div class="shot">
-        <div class="mini ai" data-check-ignore style="width: 1000px; height: 562px;">
-          <div class="ai-band"><sm-icon name="rocket"></sm-icon><span>AI で拓く、次世代の問い合わせ体験</span></div>
-          <div class="ai-cards">
-            <div class="ai-card"><span class="ai-dot"><sm-icon name="zap"></sm-icon></span><b>効率化</b><span>業務を強力に推進</span></div>
-            <div class="ai-card"><span class="ai-dot"><sm-icon name="chart-line"></sm-icon></span><b>可視化</b><span>情報をシームレスに共有</span></div>
-            <div class="ai-card"><span class="ai-dot"><sm-icon name="sparkles"></sm-icon></span><b>最適化</b><span>生産性を最大化</span></div>
-          </div>
+    <div class="shot" data-check-ignore>
+      <div class="ai">
+        <div class="ai-band"><sm-icon name="rocket"></sm-icon><span>AI で拓く、次世代の問い合わせ体験</span></div>
+        <div class="ai-cards">
+          <div class="ai-card"><span class="ai-dot"><sm-icon name="zap"></sm-icon></span><b>効率化</b><span>業務を強力に推進</span></div>
+          <div class="ai-card"><span class="ai-dot"><sm-icon name="chart-line"></sm-icon></span><b>可視化</b><span>情報をシームレスに共有</span></div>
+          <div class="ai-card"><span class="ai-dot"><sm-icon name="sparkles"></sm-icon></span><b>最適化</b><span>生産性を最大化</span></div>
         </div>
-        <span class="pin" data-at="1" data-check-ignore style="left: 904px; top: 54px;">1</span>
-        <span class="pin" data-at="2" data-check-ignore style="left: 300px; top: 182px;">2</span>
-        <span class="pin" data-at="3" data-check-ignore style="left: 922px; top: 322px;">3</span>
       </div>
-      <ol class="issues">
-        <li data-at="1"><span class="pin">1</span><div><b>文章</b><p>中身のない宣伝文句</p></div></li>
-        <li data-at="2"><span class="pin">2</span><div><b>見た目</b><p>派手なグラデーションと影</p></div></li>
-        <li data-at="3"><span class="pin">3</span><div><b>レイアウト</b><p>どれも同じ3列カード</p></div></li>
-      </ol>
     </div>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <path class="lead-line draw d1" pathLength="1" d="M1096 301 H1176"/>
+      <g data-at="1">
+        <text class="name" x="1200" y="300">文章</text>
+        <text class="sub" x="1200" y="358">中身のない宣伝文句</text>
+      </g>
+      <path class="lead-line draw d2" pathLength="1" d="M1050 496 H1176"/>
+      <g data-at="2">
+        <text class="name" x="1200" y="495">見た目</text>
+        <text class="sub" x="1200" y="553">派手なグラデーションと影</text>
+      </g>
+      <path class="lead-line draw d3" pathLength="1" d="M166 786 Q166 806 186 806 H580 Q600 806 600 826 Q600 806 620 806 H1014 Q1034 806 1034 786"/>
+      <g data-at="3">
+        <text class="name" x="408" y="896">レイアウト</text>
+        <text class="sub" x="408" y="954">どれも同じ3列カード</text>
+      </g>
+    </svg>
   </section>
 
   <!-- 3 -->
-  <section data-steps="2">
+  <section class="s-words" data-steps="2">
     <h2>文章は<em>余計な言葉を削って事実だけを残す</em></h2>
-    <div class="pair">
-      <span class="label">よくある AI の出力</span>
-      <div class="mini clean">
-        <p class="m-title"><span class="cut">AI が拓く、問い合わせ対応の新たな可能性</span></p>
-        <p class="m-body">AI の活用により、平均2日かかっていた回答を約10分へと<span class="cut">劇的に</span>短縮<span class="cut">することが可能になりました</span>。<span class="cut">業務効率化と顧客満足度の向上を同時に実現します。</span></p>
-      </div>
-      <sm-icon class="arrow" name="arrow-right" data-at="2"></sm-icon>
-      <span class="label r" data-at="2">slide-maker</span>
-      <div class="mini clean r" data-at="2">
-        <p class="m-title">問い合わせへの回答が早くなった</p>
-        <p class="m-big">平均<b>2</b>日<span class="to">→</span>約<b>10</b>分</p>
-      </div>
-    </div>
+    <p class="copy">
+      <span class="cut t">AI が拓く、問い合わせ対応の新たな可能性</span>
+      <span class="ph">AI の活用により、</span><span class="ph">平均<b>2</b>日かかっていた回答を約<b>10</b>分へと<span class="cut">劇的に</span>短縮</span><span class="cut">することが可能になりました。業務効率化と顧客満足度の向上を同時に実現します。</span>
+    </p>
   </section>
 
-  <!-- 4 -->
-  <section>
+  <!-- 4 1件 = 1.4px、棒の下端は y=860 -->
+  <section class="s-look" data-steps="1">
     <h2>見た目は<em>装飾を省いて色の濃さで強弱をつける</em></h2>
-    <div class="pair">
-      <span class="label">よくある AI の出力</span>
-      <div class="mini ai" data-check-ignore>
-        <div class="ai-band ai-sm-band"><sm-icon name="chart-column"></sm-icon><span>7月のボット導入と問い合わせ件数の推移</span></div>
-        <svg width="800" height="354" viewBox="0 0 800 354">
-          <defs>
-            <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7ab0"/><stop offset="1" stop-color="#ff5c7a"/></linearGradient>
-            <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc35c"/><stop offset="1" stop-color="#ff9a3c"/></linearGradient>
-            <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ce0b0"/><stop offset="1" stop-color="#22b58a"/></linearGradient>
-            <linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5cc4ff"/><stop offset="1" stop-color="#3b8bff"/></linearGradient>
-            <linearGradient id="g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b84ff"/><stop offset="1" stop-color="#7b5cff"/></linearGradient>
-            <linearGradient id="g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e07bff"/><stop offset="1" stop-color="#b44cff"/></linearGradient>
-            <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#4c34c8" flood-opacity=".28"/></filter>
-          </defs>
-          <g stroke="#d9d4f5" stroke-width="2">
-            <line x1="96" y1="56" x2="760" y2="56"/><line x1="96" y1="128" x2="760" y2="128"/><line x1="96" y1="200" x2="760" y2="200"/><line x1="96" y1="272" x2="760" y2="272"/>
-          </g>
-          <g fill="#8a8dab" font-size="24" text-anchor="end">
-            <text x="80" y="64">300</text><text x="80" y="136">200</text><text x="80" y="208">100</text><text x="80" y="280">0</text>
-          </g>
-          <g filter="url(#sh)">
-            <rect x="118" y="47"  width="64" height="225" rx="14" fill="url(#g1)"/>
-            <rect x="228" y="58"  width="64" height="214" rx="14" fill="url(#g2)"/>
-            <rect x="338" y="52"  width="64" height="220" rx="14" fill="url(#g3)"/>
-            <rect x="448" y="135" width="64" height="137" rx="14" fill="url(#g4)"/>
-            <rect x="558" y="163" width="64" height="109" rx="14" fill="url(#g5)"/>
-            <rect x="668" y="165" width="64" height="107" rx="14" fill="url(#g6)"/>
-          </g>
-          <g fill="#1e2140" font-size="24" font-weight="700" text-anchor="middle">
-            <text x="150" y="36">312</text><text x="260" y="47">298</text><text x="370" y="41">305</text>
-            <text x="480" y="124">190</text><text x="590" y="152">152</text><text x="700" y="154">148</text>
-          </g>
-          <g fill="#6a6e8c" font-size="24" text-anchor="middle">
-            <text x="150" y="310">4月</text><text x="260" y="310">5月</text><text x="370" y="310">6月</text>
-            <text x="480" y="310">7月</text><text x="590" y="310">8月</text><text x="700" y="310">9月</text>
-          </g>
-        </svg>
-      </div>
-      <sm-icon class="arrow" name="arrow-right" data-at="1"></sm-icon>
-      <span class="label r" data-at="1">slide-maker</span>
-      <div class="mini clean r" data-at="1" style="padding: 0;">
-        <svg width="796" height="446" viewBox="0 0 796 446">
-          <text class="t" x="48" y="80">7月の導入後、問い合わせが半減</text>
-          <rect class="bar-a" x="62"  y="174" width="76" height="208"/>
-          <rect class="bar-a" x="176" y="183" width="76" height="199"/>
-          <rect class="bar-a" x="290" y="179" width="76" height="203"/>
-          <rect class="bar-b" x="430" y="255" width="76" height="127"/>
-          <rect class="bar-b" x="544" y="281" width="76" height="101"/>
-          <rect class="bar-b" x="658" y="283" width="76" height="99"/>
-          <text class="v" x="328" y="162" text-anchor="middle">305件</text>
-          <text class="v" x="696" y="271" text-anchor="middle">148件</text>
-          <g class="sub" text-anchor="middle">
-            <text class="sub" x="100" y="420">4月</text><text class="sub" x="214" y="420">5月</text><text class="sub" x="328" y="420">6月</text>
-            <text class="sub" x="468" y="420">7月</text><text class="sub" x="582" y="420">8月</text><text class="sub" x="696" y="420">9月</text>
-          </g>
-        </svg>
-      </div>
-    </div>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <defs data-check-ignore>
+        <linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7b5cff"/><stop offset="1" stop-color="#3ba7ff"/></linearGradient>
+        <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7ab0"/><stop offset="1" stop-color="#ff5c7a"/></linearGradient>
+        <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc35c"/><stop offset="1" stop-color="#ff9a3c"/></linearGradient>
+        <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ce0b0"/><stop offset="1" stop-color="#22b58a"/></linearGradient>
+        <linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5cc4ff"/><stop offset="1" stop-color="#3b8bff"/></linearGradient>
+        <linearGradient id="g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b84ff"/><stop offset="1" stop-color="#7b5cff"/></linearGradient>
+        <linearGradient id="g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e07bff"/><stop offset="1" stop-color="#b44cff"/></linearGradient>
+      </defs>
+      <g class="deco" data-check-ignore>
+        <rect x="120" y="226" width="1680" height="104" rx="20" fill="url(#band)"/>
+        <g data-icon="chart-column" transform="translate(156 254) scale(2)" style="color: var(--bg)"></g>
+      </g>
+      <text class="title" x="216" y="295">7月の導入後、問い合わせが半減</text>
+      <g class="grid">
+        <line x1="120" y1="860" x2="1800" y2="860"/><line x1="120" y1="720" x2="1800" y2="720"/><line x1="120" y1="580" x2="1800" y2="580"/><line x1="120" y1="440" x2="1800" y2="440"/>
+        <text class="end" x="100" y="871">0</text><text class="end" x="100" y="731">100</text><text class="end" x="100" y="591">200</text><text class="end" x="100" y="451">300</text>
+      </g>
+      <rect class="bar before" x="120" y="423" width="150" height="437"/>
+      <rect class="bar before" x="426" y="443" width="150" height="417"/>
+      <rect class="bar before" x="732" y="433" width="150" height="427"/>
+      <rect class="bar after" x="1038" y="594" width="150" height="266"/>
+      <rect class="bar after" x="1344" y="647" width="150" height="213"/>
+      <rect class="bar after" x="1650" y="653" width="150" height="207"/>
+      <g class="deco bars" data-check-ignore>
+        <rect class="bar" x="120" y="423" width="150" height="437" fill="url(#g1)"/>
+        <rect class="bar" x="426" y="443" width="150" height="417" fill="url(#g2)"/>
+        <rect class="bar" x="732" y="433" width="150" height="427" fill="url(#g3)"/>
+        <rect class="bar" x="1038" y="594" width="150" height="266" fill="url(#g4)"/>
+        <rect class="bar" x="1344" y="647" width="150" height="213" fill="url(#g5)"/>
+        <rect class="bar" x="1650" y="653" width="150" height="207" fill="url(#g6)"/>
+      </g>
+      <g class="mid num">
+        <text class="val rest" x="195" y="403">312件</text>
+        <text class="val rest" x="501" y="423">298件</text>
+        <text class="val" x="807" y="413">305件</text>
+        <text class="val rest" x="1113" y="574">190件</text>
+        <text class="val rest" x="1419" y="627">152件</text>
+        <text class="val" x="1725" y="633">148件</text>
+      </g>
+      <g class="mid">
+        <text class="sub" x="195" y="924">4月</text><text class="sub" x="501" y="924">5月</text><text class="sub" x="807" y="924">6月</text>
+        <text class="sub" x="1113" y="924">7月</text><text class="sub" x="1419" y="924">8月</text><text class="sub" x="1725" y="924">9月</text>
+      </g>
+    </svg>
   </section>
 
   <!-- 5 -->
-  <section>
+  <section class="s-flow" data-steps="3">
     <h2>レイアウトは<em>内容に合う図を順番に見せる</em></h2>
-    <div class="pair">
-      <span class="label">よくある AI の出力</span>
-      <div class="mini ai" data-check-ignore>
-        <div class="ai-band ai-sm-band"><sm-icon name="sparkles"></sm-icon><span>問い合わせ対応の流れ</span></div>
-        <div class="ai-steps">
-          <div class="ai-step"><span class="no">01</span><b>受付</b><span>問い合わせを受け付ける</span></div>
-          <div class="ai-step"><span class="no">02</span><b>生成</b><span>ボットが回答案を作る</span></div>
-          <div class="ai-step"><span class="no">03</span><b>確認</b><span>根拠がなければ担当者が回答する</span></div>
-        </div>
-      </div>
-      <sm-icon class="arrow" name="arrow-right" data-at="1"></sm-icon>
-      <span class="label r" data-at="1">slide-maker</span>
-      <div class="mini clean r" data-at="1" style="padding: 0;">
-        <svg width="796" height="446" viewBox="0 0 796 446">
-          <text class="t" x="48" y="80">根拠のない回答だけ担当者に回す</text>
-          <g class="node"><rect x="48" y="238" width="156" height="72" rx="10"/><text x="126" y="283">問い合わせ</text></g>
-          <path class="edge" d="M204 274 H222"/><path class="head" d="M236 274 l-14 -8 v16 z"/>
-          <g class="node"><rect x="236" y="220" width="184" height="108" rx="10"/><text x="328" y="266">ボットが</text><text x="328" y="302">回答案を作る</text></g>
-          <g data-at="2">
-            <path class="edge" d="M420 274 H440 V178 H552"/><path class="head" d="M566 178 l-14 -8 v16 z"/>
-            <text class="elabel" x="500" y="164">根拠あり</text>
-            <g class="node"><rect x="566" y="142" width="182" height="72" rx="10"/><text x="657" y="187">自動で回答</text></g>
-          </g>
-          <g data-at="3">
-            <path class="edge" d="M440 274 V370 H552"/><path class="head" d="M566 370 l-14 -8 v16 z"/>
-            <text class="elabel" x="500" y="356">根拠なし</text>
-            <g class="node key"><rect x="566" y="334" width="182" height="72" rx="10"/><text x="657" y="379">担当者が回答</text></g>
-          </g>
-        </svg>
-      </div>
-    </div>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <defs data-check-ignore>
+        <linearGradient id="no" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b5cff"/><stop offset="1" stop-color="#3ba7ff"/></linearGradient>
+      </defs>
+      <path class="edge draw l1" pathLength="1" d="M434 570 H530"/>
+      <polygon class="head late l1" points="546,570 528,560 528,580"/>
+      <path class="edge draw l1" pathLength="1" d="M1054 570 H1226 a24 24 0 0 1 24 24 V766 a24 24 0 0 0 24 24 H1430"/>
+      <g class="late l1">
+        <polygon class="head" points="1446,790 1428,780 1428,800"/>
+        <text class="sub mid" x="1348" y="768">根拠なし</text>
+      </g>
+      <path class="edge draw l2" pathLength="1" d="M1054 570 H1226 a24 24 0 0 0 24 -24 V374 a24 24 0 0 1 24 -24 H1430"/>
+      <g class="l2" data-at="2">
+        <polygon class="head" points="1446,350 1428,340 1428,360"/>
+        <text class="sub mid" x="1348" y="328">根拠あり</text>
+        <g class="node"><rect x="1460" y="285" width="340" height="130" rx="10"/><text x="1630" y="350">自動で回答</text></g>
+      </g>
+      <rect class="card c1"/><rect class="card c2"/><rect class="card c3"/>
+      <text class="lbl" x="270" y="570">問い合わせ</text>
+      <text class="lbl" x="800" y="570">ボットが回答案を作る</text>
+      <text class="lbl t3" x="1630" y="790">担当者が回答</text>
+      <g class="in" data-check-ignore>
+        <text class="no" x="164" y="492">01</text><text class="ttl" x="164" y="590">受付</text><text class="sub" x="164" y="666">問い合わせを受け付ける</text>
+        <text class="no" x="744" y="492">02</text><text class="ttl" x="744" y="590">生成</text><text class="sub" x="744" y="666">ボットが回答案を作る</text>
+        <text class="no" x="1324" y="492">03</text><text class="ttl" x="1324" y="590">確認</text><text class="sub" x="1324" y="666">根拠がなければ</text><text class="sub" x="1324" y="718">担当者が回答する</text>
+      </g>
+    </svg>
   </section>
 
   <!-- 6 -->
-  <section>
+  <section class="s-ask">
     <h2>依頼と構成案の確認だけで仕上がる</h2>
-    <div class="chat">
-      <p class="you">新人向けに Git のブランチ運用を10分で話すスライドを作って</p>
-        <table class="plan">
-          <thead><tr><th class="n">#</th><th>聞き手が理解すること</th></tr></thead>
-          <tbody>
-            <tr><td class="n">1</td><td>作業ごとにブランチを切る理由</td></tr>
-            <tr><td class="n">2</td><td>main に直接 push しない運用</td></tr>
-            <tr><td class="n">3</td><td>レビューを頼む手順</td></tr>
-          </tbody>
-        </table>
-      <p class="you">これで進めて</p>
-      <div class="files"><code>deck.html</code><code>git-branch.pdf</code><code>git-branch.pptx</code></div>
-    </div>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <g class="node key"><rect x="120" y="330" width="440" height="130" rx="10"/><text x="340" y="395">「スライドを作って」</text></g>
+
+      <path class="edge draw e1" pathLength="1" d="M574 395 H656 a24 24 0 0 1 24 24 V650"/>
+      <g class="after" data-at="1">
+        <polygon class="head" points="680,666 670,648 690,648"/>
+        <g class="node"><rect x="560" y="680" width="240" height="130" rx="10"/><text x="680" y="745">構成案</text></g>
+      </g>
+
+      <path class="edge draw e2" pathLength="1" d="M814 745 H876 a24 24 0 0 0 24 -24 V490"/>
+      <g class="after" data-at="2">
+        <polygon class="head" points="900,474 890,492 910,492"/>
+        <g class="node key"><rect x="700" y="330" width="400" height="130" rx="10"/><text x="900" y="395">「これで進めて」</text></g>
+      </g>
+
+      <path class="edge draw e3" pathLength="1" d="M1114 395 H1176 a24 24 0 0 1 24 24 V650"/>
+      <g class="after" data-at="3">
+        <polygon class="head" points="1200,666 1190,648 1210,648"/>
+        <g class="node"><rect x="1060" y="680" width="280" height="130" rx="10"/><text x="1200" y="745">制作と検査</text></g>
+      </g>
+      <path class="edge draw e3 e4" pathLength="1" d="M1354 745 H1450"/>
+      <g class="after" data-at="3" style="--i: 8">
+        <polygon class="head" points="1466,745 1448,735 1448,755"/>
+        <g class="node"><rect x="1480" y="680" width="320" height="130" rx="10"/><text x="1640" y="745">PDF と PPTX</text></g>
+      </g>
+    </svg>
   </section>
 
   <!-- 7 -->
   <section>
     <h2>slide-maker の4つの特徴</h2>
-    <table class="base">
-      <tbody>
-        <tr><th>渡す前に自動検査する</th><td>全コマを撮影し、文字の重なりやはみ出しなど14項目を確認する</td></tr>
-        <tr><th>決めたルールを引き継ぐ</th><td>配色やフォントの方針を <code>theme.css</code> と <code>STYLE.md</code> に残す</td></tr>
-        <tr><th>見た目のまま書き出す</th><td>1コマを1ページとして PDF と PPTX に出力する</td></tr>
-        <tr><th>すぐ使い始められる</th><td>Node.js 22以上と Chrome だけで動き、npm パッケージはいらない</td></tr>
-      </tbody>
-    </table>
+    <ul class="feats">
+      <li>渡す前に自動検査する<span>全コマを14項目で確認</span></li>
+      <li>決めたルールを引き継ぐ<span><code>theme.css</code> と <code>STYLE.md</code></span></li>
+      <li>見た目のまま書き出す<span>PDF と PPTX</span></li>
+      <li>すぐ使い始められる<span>Node.js と Chrome だけ</span></li>
+    </ul>
   </section>
 
   <!-- 8 -->

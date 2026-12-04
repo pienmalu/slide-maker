@@ -21,9 +21,9 @@
 ![サンプルスライド（examples/tour/deck.html）](examples/tour/preview.png)
 
 <details>
-<summary>全17コマの一覧画像を見る（examples/tour/sheet.png）</summary>
+<summary>全20コマの一覧画像を見る（examples/tour/sheet.png）</summary>
 
-![全17コマの一覧画像](examples/tour/sheet.png)
+![全20コマの一覧画像](examples/tour/sheet.png)
 
 </details>
 
