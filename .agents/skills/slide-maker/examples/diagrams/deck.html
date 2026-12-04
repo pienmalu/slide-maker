@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>図解の10パターン</title>
+<link rel="stylesheet" href="../../runtime/deck.css">
+<link rel="stylesheet" href="../../themes/default/theme.css">
+<style>
+  /* 図は 1920x1080 の SVG をスライド全面に重ねて描く。座標と文字サイズがそのまま px になる */
+  .fig { position: absolute; inset: 0; display: block; }
+  .deck > section > h2 { position: relative; z-index: 1; }
+
+  /* 共通パーツ。どの図も、この箱、線、矢じり、ラベル、3段階の強弱だけで組む */
+  .fig text { font-size: 36px; font-weight: var(--w-bold); letter-spacing: -.01em; }
+  .fig .s { font-size: 28px; fill: var(--sub); }
+  .fig .sub { fill: var(--sub); }
+  .fig .mid { text-anchor: middle; }
+  .fig .end { text-anchor: end; }
+  .fig .num { font-weight: var(--w-heavy); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .fig .mask { fill: var(--bg); }
+
+  .node rect { fill: var(--bg); stroke: var(--ink); stroke-width: var(--stroke); }
+  .node text { font-size: 40px; text-anchor: middle; dominant-baseline: central; }
+  .node.key rect { fill: var(--ink); }
+  .node.key text { fill: var(--bg); }
+  .edge { fill: none; stroke: var(--ink); stroke-width: var(--stroke); }
+  .head { fill: var(--ink); }
+  .brace { fill: none; stroke: var(--sub); stroke-width: var(--stroke); }
+
+  .main { stroke: var(--ink); stroke-width: 6; fill: none; }            /* 主役 */
+  .ctx { stroke: var(--data-3); stroke-width: 4; fill: none; }          /* 文脈 */
+  .aux { stroke: var(--line); stroke-width: 1.5; fill: none; }          /* 補助 */
+  .f-main { fill: var(--ink); }
+  .f-ctx { fill: var(--data-3); }
+  .f-aux { fill: var(--data-4); }
+
+  /* 動き。線は始点から伸ばし、伸びきってから矢じりとラベルを出す */
+  .draw { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset calc(var(--dur) * 2) ease-in-out calc(var(--i, 0) * 80ms); }
+  [data-step="1"] .draw { stroke-dashoffset: 0; }
+  .deck section.current .after[data-at].on { transition-delay: calc(var(--dur) * 2 + var(--i, 0) * 80ms); }
+  .deck section.current .stag[data-at].on { transition-delay: calc(var(--i, 0) * 80ms); }
+
+  /* 表紙 */
+  .deck .cover h1 { font-size: 200px; letter-spacing: -.045em; margin-left: -.04em; }
+
+  /* 1 大きさの比較 */
+  .s-size .num { font-size: 72px; }
+
+  /* 5 関係の強さ */
+  .s-link .word { font-size: 110px; text-anchor: middle; letter-spacing: -.03em; }
+  .s-link .arc { fill: none; stroke-linecap: butt; }
+  .s-link .draw { transition-duration: calc(var(--dur) * 3); }
+
+  /* 8 層の構造 */
+  .s-net .unit { fill: var(--ink); stroke: var(--ink); stroke-width: var(--stroke); }
+  .s-net .w { transition: stroke var(--dur) var(--ease), stroke-width var(--dur) var(--ease); }
+  .s-net[data-step="1"] .w.in { stroke: var(--ink); stroke-width: var(--sw); }
+  .s-net .unit.pick { transition: stroke-width var(--dur) var(--ease); }
+  .s-net[data-step="1"] .unit.pick { stroke-width: 7; }
+  .s-net .digit { font-size: 28px; fill: var(--sub); dominant-baseline: central; }
+  .s-net .digit.top { fill: var(--ink); font-weight: var(--w-heavy); }
+
+  /* 9 変換の前後 */
+  .s-map pre { position: absolute; left: var(--pad); top: 540px; font-size: 52px; padding: 44px 56px; }
+  .s-map .cell rect { fill: var(--bg); stroke: var(--ink); stroke-width: var(--stroke); }
+  .s-map .cell text { font-size: 80px; text-anchor: middle; dominant-baseline: central; }
+  .s-map .cell.key rect { fill: var(--ink); }
+  .s-map .cell.key text { fill: var(--bg); }
+  .s-map .name { font-family: var(--font-mono); font-size: 36px; fill: var(--sub); letter-spacing: 0; }
+
+  /* 10 式と形の対応。a は黒塗りの札、b は枠線の札で、式とグラフの両方に同じ形で置く */
+  .s-eq .formula {
+    position: absolute; left: var(--pad); top: 500px; margin: 0;
+    font: var(--w-bold) 170px/1.2 var(--font-head); letter-spacing: -.03em; white-space: nowrap;
+  }
+  .s-eq .formula span { display: inline-block; padding: 0 .16em; margin: 0 .04em; border-radius: var(--radius); border: 4px solid var(--ink); line-height: 1.1; }
+  .s-eq .formula .a { background: var(--ink); color: var(--bg); }
+  .s-eq .tag rect { stroke: var(--ink); stroke-width: 4; }
+  .s-eq .tag text { font-size: 36px; text-anchor: middle; dominant-baseline: central; }
+  .s-eq .tag.a rect { fill: var(--ink); }
+  .s-eq .tag.a text { fill: var(--bg); }
+  .s-eq .tag.b rect { fill: var(--bg); }
+  .s-eq .axis { stroke: var(--sub); stroke-width: var(--stroke); }
+  .s-eq .fn { transform-origin: 1160px 740px; transition: transform calc(var(--dur) * 3) ease-in-out; }
+  .s-eq[data-step="1"] .fn { transform: rotate(-18.435deg); }
+  .s-eq .rise { transform-origin: 1280px 740px; transition: transform calc(var(--dur) * 3) ease-in-out; }
+  .s-eq[data-step="1"] .rise { transform: scaleY(2); }
+  .s-eq .tag.a { transform: translate(1310px, 650px); transition: transform calc(var(--dur) * 3) ease-in-out; }
+  .s-eq[data-step="1"] .tag.a { transform: translate(1310px, 590px); }
+  .s-eq .v { transition: opacity var(--dur) var(--ease); }
+  .s-eq .v2, .s-eq[data-step="1"] .v1 { opacity: 0; }
+  .s-eq[data-step="1"] .v2 { opacity: 1; }
+</style>
+
+<main class="deck">
+  <section class="cover center">
+    <h1>図解の<br>10パターン</h1>
+  </section>
+
+  <!-- 1 大きさの比較。値を面積に置き換える（半径の比は 4:2:1、面積の比は 16:4:1） -->
+  <section class="s-size">
+    <h2>大きさの比較</h2>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <line class="aux" x1="120" y1="940" x2="1800" y2="940"/>
+      <circle class="f-main" cx="400" cy="660" r="280"/>
+      <circle class="f-ctx" cx="1170" cy="800" r="140"/>
+      <circle class="f-ctx" cx="1730" cy="870" r="70"/>
+      <text class="mid" x="400" y="276">動画</text>
+      <text class="mid num" x="400" y="352">64GB</text>
+      <text class="mid sub" x="1170" y="556">写真</text>
+      <text class="mid num sub" x="1170" y="632">16GB</text>
+      <text class="mid sub" x="1730" y="696">書類</text>
+      <text class="mid num sub" x="1730" y="772">4GB</text>
+    </svg>
+  </section>
+
+  <!-- 2 内訳。1本の帯を領域に分ける（1時間 = 70px） -->
+  <section class="s-part">
+    <h2>内訳</h2>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <rect class="f-aux" x="120" y="445" width="554" height="300"/>
+      <rect class="f-aux" x="680" y="445" width="554" height="300"/>
+      <rect class="f-aux" x="1240" y="445" width="204" height="300"/>
+      <rect class="f-aux" x="1450" y="445" width="134" height="300"/>
+      <rect class="f-main" x="1590" y="445" width="210" height="300"/>
+      <text class="sub" x="120" y="413">睡眠</text>
+      <text class="sub" x="680" y="413">仕事</text>
+      <text class="sub" x="1240" y="413">家事</text>
+      <text class="sub" x="1450" y="413">移動</text>
+      <text x="1590" y="413">自由</text>
+      <text class="sub num" x="120" y="805">8時間</text>
+      <text class="sub num" x="680" y="805">8時間</text>
+      <text class="sub num" x="1240" y="805">3時間</text>
+      <text class="sub num" x="1450" y="805">2時間</text>
+      <text class="num" x="1590" y="805">3時間</text>
+    </svg>
+  </section>
+
+  <!-- 3 推移。主役の線を1本に絞り、線の終点に名前と値を置く -->
+  <section class="s-trend">
+    <h2>推移</h2>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <line class="aux" x1="200" y1="712.5" x2="1560" y2="712.5"/>
+      <line class="aux" x1="200" y1="525" x2="1560" y2="525"/>
+      <line class="aux" x1="200" y1="337.5" x2="1560" y2="337.5"/>
+      <line class="aux" x1="200" y1="900" x2="1560" y2="900" style="stroke-width: var(--stroke)"/>
+      <text class="s end" x="176" y="722">100</text>
+      <text class="s end" x="176" y="535">200</text>
+      <text class="s end" x="176" y="347">300</text>
+      <g class="s mid">
+        <text x="200" y="952">1月</text><text x="323.6" y="952">2月</text><text x="447.3" y="952">3月</text><text x="570.9" y="952">4月</text>
+        <text x="694.5" y="952">5月</text><text x="818.2" y="952">6月</text><text x="941.8" y="952">7月</text><text x="1065.5" y="952">8月</text>
+        <text x="1189.1" y="952">9月</text><text x="1312.7" y="952">10月</text><text x="1436.4" y="952">11月</text><text x="1560" y="952">12月</text>
+      </g>
+      <polyline class="ctx" points="200,675 323.6,665.6 447.3,678.8 570.9,656.3 694.5,660 818.2,646.9 941.8,637.5 1065.5,641.3 1189.1,628.1 1312.7,618.8 1436.4,622.5 1560,609.4"/>
+      <circle class="f-ctx" cx="1560" cy="609.4" r="9"/>
+      <text class="sub" x="1592" y="604">昨年</text>
+      <text class="sub num" x="1592" y="648" style="font-size: 40px">155件</text>
+      <polyline class="main draw" pathLength="1" stroke-linejoin="round" points="200,618.8 323.6,600 447.3,603.8 570.9,571.9 694.5,543.8 818.2,506.3 941.8,515.6 1065.5,468.8 1189.1,431.3 1312.7,408.8 1436.4,375 1560,356.3"/>
+      <g class="after" data-at="1">
+        <circle class="f-main" cx="1560" cy="356.3" r="12"/>
+        <text x="1592" y="336">今年</text>
+        <text class="num" x="1592" y="408" style="font-size: 72px">290件</text>
+      </g>
+    </svg>
+  </section>
+
+  <!-- 4 位置づけ。2つの軸の上に置き、近いものどうしを近くに並べる -->
+  <section class="s-place">
+    <h2>位置づけ</h2>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <rect x="312" y="260" width="648" height="340" style="fill: var(--surface)"/>
+      <line class="aux" x1="312" y1="600" x2="1608" y2="600" style="stroke-width: var(--stroke)"/>
+      <line class="aux" x1="960" y1="260" x2="960" y2="940" style="stroke-width: var(--stroke)"/>
+      <text class="s end" x="288" y="610">手間が小さい</text>
+      <text class="s" x="1632" y="610">手間が大きい</text>
+      <text class="s mid" x="960" y="236">効果が大きい</text>
+      <text class="s mid" x="960" y="984">効果が小さい</text>
+      <circle class="f-main" cx="500" cy="380" r="16"/><text x="532" y="393">画像の圧縮</text>
+      <circle class="f-main" cx="640" cy="490" r="16"/><text x="672" y="503">キャッシュの導入</text>
+      <circle class="f-ctx" cx="440" cy="800" r="12"/><text class="sub" x="468" y="813">文言の修正</text>
+      <circle class="f-ctx" cx="1080" cy="850" r="12"/><text class="sub" x="1108" y="863">配色の変更</text>
+      <circle class="f-ctx" cx="1180" cy="400" r="12"/><text class="sub" x="1208" y="413">データベースの移行</text>
+      <circle class="f-ctx" cx="1300" cy="720" r="12"/><text class="sub" x="1328" y="733">全面の書き直し</text>
+    </svg>
+  </section>
+
+  <!-- 5 関係の強さ。重みを線の太さと濃さに置き換える -->
+  <section class="s-link" data-steps="1">
+    <h2>関係の強さ</h2>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <g transform="translate(0 50)">
+      <path class="arc draw" pathLength="1" style="--i: 3; stroke: var(--data-3); stroke-width: 12" d="M1610 650 C1610 180 300 180 300 650"/>
+      <path class="arc draw" pathLength="1" style="--i: 2; stroke: var(--data-3); stroke-width: 4" d="M1565 650 C1565 270 600 270 600 650"/>
+      <path class="arc draw" pathLength="1" style="--i: 1; stroke: var(--ink); stroke-width: 26" d="M1510 650 C1510 370 900 370 900 650"/>
+      <path class="arc draw" pathLength="1" style="--i: 0; stroke: var(--data-3); stroke-width: 6" d="M1460 650 C1460 480 1180 480 1180 650"/>
+      <text class="word" x="300" y="790">猫</text>
+      <text class="word sub" x="600" y="790">が</text>
+      <text class="word" x="900" y="790">魚</text>
+      <text class="word sub" x="1180" y="790">を</text>
+      <text class="word" x="1530" y="790">食べた</text>
+      </g>
+    </svg>
+  </section>
+
+  <!-- 6 手順。順序と戻りを箱と線で示す -->
+  <section class="s-flow">
+    <h2>手順</h2>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <g class="node"><rect x="120" y="430" width="300" height="150" rx="10"/><text x="270" y="505">構成案</text></g>
+      <g class="node"><rect x="580" y="430" width="300" height="150" rx="10"/><text x="730" y="505">制作</text></g>
+      <g class="node key"><rect x="1040" y="430" width="300" height="150" rx="10"/><text x="1190" y="505">検査</text></g>
+      <g class="node"><rect x="1500" y="430" width="300" height="150" rx="10"/><text x="1650" y="505">書き出し</text></g>
+      <line class="edge" x1="434" y1="505" x2="550" y2="505"/><polygon class="head" points="566,505 548,495 548,515"/>
+      <line class="edge" x1="894" y1="505" x2="1010" y2="505"/><polygon class="head" points="1026,505 1008,495 1008,515"/>
+      <line class="edge" x1="1354" y1="505" x2="1470" y2="505"/><polygon class="head" points="1486,505 1468,495 1468,515"/>
+      <path class="edge draw" pathLength="1" d="M1190 594 V716 a24 24 0 0 1 -24 24 H754 a24 24 0 0 1 -24 -24 V612"/>
+      <g class="after" data-at="1">
+        <polygon class="head" points="730,594 720,612 740,612"/>
+        <rect class="mask" x="800" y="712" width="320" height="56"/>
+        <text class="s mid" x="960" y="750">問題があれば直す</text>
+      </g>
+    </svg>
+  </section>
+
+  <!-- 7 構成。部品とつながりを箱と線で示す。箱と線は手順の図と同じもの -->
+  <section class="s-system">
+    <h2>構成</h2>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <g class="node"><rect x="120" y="525" width="280" height="130" rx="10"/><text x="260" y="590">ブラウザ</text></g>
+      <g class="node key"><rect x="560" y="525" width="280" height="130" rx="10"/><text x="700" y="590">API</text></g>
+      <g class="node"><rect x="1000" y="305" width="280" height="130" rx="10"/><text x="1140" y="370">キャッシュ</text></g>
+      <g class="node"><rect x="1000" y="525" width="280" height="130" rx="10"/><text x="1140" y="590">データベース</text></g>
+      <g class="node"><rect x="1000" y="745" width="280" height="130" rx="10"/><text x="1140" y="810">キュー</text></g>
+      <g class="node"><rect x="1520" y="745" width="280" height="130" rx="10"/><text x="1660" y="810">ワーカー</text></g>
+      <line class="edge" x1="414" y1="590" x2="530" y2="590"/><polygon class="head" points="546,590 528,580 528,600"/>
+      <path class="edge" d="M854 590 H970"/><polygon class="head" points="986,590 968,580 968,600"/>
+      <path class="edge" d="M854 590 H896 a24 24 0 0 0 24 -24 V394 a24 24 0 0 1 24 -24 H970"/><polygon class="head" points="986,370 968,360 968,380"/>
+      <path class="edge" d="M854 590 H896 a24 24 0 0 1 24 24 V786 a24 24 0 0 0 24 24 H970"/><polygon class="head" points="986,810 968,800 968,820"/>
+      <line class="edge" x1="1294" y1="810" x2="1490" y2="810"/><polygon class="head" points="1506,810 1488,800 1488,820"/>
+      <path class="edge" d="M1660 731 V614 a24 24 0 0 0 -24 -24 H1310"/><polygon class="head" points="1294,590 1312,580 1312,600"/>
+    </svg>
+  </section>
+
+  <!-- 8 層の構造。多い要素は省略し、数は中括弧で束ねて示す。濃さが活性の強さ。線と丸は末尾のスクリプトで並べる -->
+  <section class="s-net" data-steps="1">
+    <h2>層の構造</h2>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <g id="net-w"></g>
+      <g id="net-u"></g>
+      <path class="brace" d="M316 300 Q296 300 296 320 V570 Q296 590 276 590 Q296 590 296 610 V860 Q296 880 316 880"/>
+      <text class="end num" x="252" y="604" style="font-size: 56px">784</text>
+      <text class="mid" x="380" y="604" style="font-size: 44px">⋮</text>
+      <text class="mid num sub" x="840" y="226">16</text>
+      <text class="mid num sub" x="1300" y="226">16</text>
+      <text class="mid num sub" x="1700" y="358">10</text>
+      <g id="net-d"></g>
+    </svg>
+  </section>
+
+  <!-- 9 変換の前後。前、規則、後を1画面に並べる -->
+  <section class="s-map">
+    <h2>変換の前後</h2>
+    <pre><code>nums.map(x => x * 2)</code></pre>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <text class="name end" x="1064" y="422">nums</text>
+      <g class="cell"><rect x="1100" y="330" width="160" height="160" rx="10"/><text x="1180" y="410">1</text></g>
+      <g class="cell"><rect x="1320" y="330" width="160" height="160" rx="10"/><text x="1400" y="410">2</text></g>
+      <g class="cell"><rect x="1540" y="330" width="160" height="160" rx="10"/><text x="1620" y="410">3</text></g>
+      <line class="edge draw" pathLength="1" style="--i: 0" x1="1180" y1="504" x2="1180" y2="700"/>
+      <line class="edge draw" pathLength="1" style="--i: 1" x1="1400" y1="504" x2="1400" y2="700"/>
+      <line class="edge draw" pathLength="1" style="--i: 2" x1="1620" y1="504" x2="1620" y2="700"/>
+      <g class="stag" data-at="1" style="--i: 0"><rect class="mask" x="1125" y="576" width="110" height="60"/><text class="mid sub" x="1180" y="619">× 2</text></g>
+      <g class="stag" data-at="1" style="--i: 1"><rect class="mask" x="1345" y="576" width="110" height="60"/><text class="mid sub" x="1400" y="619">× 2</text></g>
+      <g class="stag" data-at="1" style="--i: 2"><rect class="mask" x="1565" y="576" width="110" height="60"/><text class="mid sub" x="1620" y="619">× 2</text></g>
+      <g class="after" data-at="1" style="--i: 0"><polygon class="head" points="1180,716 1170,698 1190,698"/><g class="cell key"><rect x="1100" y="730" width="160" height="160" rx="10"/><text x="1180" y="810">2</text></g></g>
+      <g class="after" data-at="1" style="--i: 1"><polygon class="head" points="1400,716 1390,698 1410,698"/><g class="cell key"><rect x="1320" y="730" width="160" height="160" rx="10"/><text x="1400" y="810">4</text></g></g>
+      <g class="after" data-at="1" style="--i: 2"><polygon class="head" points="1620,716 1610,698 1630,698"/><g class="cell key"><rect x="1540" y="730" width="160" height="160" rx="10"/><text x="1620" y="810">6</text></g></g>
+    </svg>
+  </section>
+
+  <!-- 10 式と形の対応。式の a と b を、グラフの傾きと切片に同じ形の札で結び付ける（1目盛り = 120px） -->
+  <section class="s-eq" data-steps="1">
+    <h2>式と形の対応</h2>
+    <p class="formula">y = <span class="a">a</span>x + <span class="b">b</span></p>
+    <svg class="fig" viewBox="0 0 1920 1080" width="1920" height="1080">
+      <defs><clipPath id="plot"><rect x="1040" y="260" width="720" height="680"/></clipPath></defs>
+      <g class="aux">
+        <path d="M1040 260V940 M1280 260V940 M1400 260V940 M1520 260V940 M1640 260V940 M1760 260V940"/>
+        <path d="M1040 260H1760 M1040 380H1760 M1040 500H1760 M1040 620H1760 M1040 740H1760"/>
+      </g>
+      <line class="axis" x1="1040" y1="860" x2="1760" y2="860"/>
+      <line class="axis" x1="1160" y1="260" x2="1160" y2="940"/>
+      <text class="s" x="1776" y="870">x</text>
+      <text class="s mid" x="1160" y="238">y</text>
+      <g clip-path="url(#plot)"><line class="main fn" x1="760" y1="1140" x2="1860" y2="40"/></g>
+      <line class="ctx" x1="1160" y1="740" x2="1280" y2="740" style="stroke: var(--sub); stroke-width: var(--stroke)"/>
+      <text class="s mid" x="1226" y="728">1</text>
+      <rect class="f-main rise" x="1277" y="620" width="6" height="120"/>
+      <rect class="f-main" x="1157" y="740" width="6" height="120"/>
+      <circle class="f-main" cx="1160" cy="740" r="10"/>
+      <g class="tag a">
+        <rect width="150" height="60" rx="10"/>
+        <text class="v v1" x="75" y="30">a = 1</text>
+        <text class="v v2" x="75" y="30">a = 2</text>
+      </g>
+      <g class="tag b" transform="translate(1186 770)">
+        <rect width="150" height="60" rx="10"/>
+        <text x="75" y="30">b = 1</text>
+      </g>
+    </svg>
+  </section>
+</main>
+
+<script>
+  /* 8枚目の層を並べる。入力は 784 個のうち上下3個ずつ、あとの層は全部を描く */
+  (() => {
+    const NS = 'http://www.w3.org/2000/svg';
+    const el = (parent, tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
+    const rand = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+    const col = (x, ys) => ys.map(y => ({ x, y }));
+    const steps = (n, top) => Array.from({ length: n }, (_, i) => top + i * 44);
+    const layers = [
+      col(380, [326, 414, 502, 678, 766, 854]),
+      col(840, steps(16, 260)),
+      col(1300, steps(16, 260)),
+      col(1700, steps(10, 392)),
+    ];
+    const PICK = 6, TOP = 7;   // 注目する丸（3層目）と、いちばん強い出力
+    const w = document.getElementById('net-w'), u = document.getElementById('net-u'), d = document.getElementById('net-d');
+    layers.slice(1).forEach((to, l) => layers[l].forEach((a, i) => to.forEach((b, j) => {
+      const into = l === 1 && j === PICK;
+      const line = el(w, 'line', { class: 'aux w' + (into ? ' in' : ''), x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+      if (into) line.style.setProperty('--sw', (1 + rand(i, 9) * 7).toFixed(1));
+    })));
+    layers.forEach((nodes, l) => nodes.forEach((p, i) => {
+      const act = l === 3 ? (i === TOP ? 100 : Math.round(rand(l, i) * 14)) : Math.round(rand(l, i) ** 2 * 100);
+      el(u, 'circle', { class: 'mask', cx: p.x, cy: p.y, r: 15 });
+      el(u, 'circle', { class: 'unit' + (l === 2 && i === PICK ? ' pick' : ''), cx: p.x, cy: p.y, r: 15, 'fill-opacity': act / 100 });
+      if (l === 3) el(d, 'text', { class: 'digit' + (i === TOP ? ' top' : ''), x: p.x + 36, y: p.y }).textContent = i;
+    }));
+  })();
+</script>
+<script src="../../runtime/icons.js"></script>
+<script src="../../runtime/deck.js"></script>
+</html>
