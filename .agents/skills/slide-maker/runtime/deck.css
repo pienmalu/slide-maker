@@ -20,3 +20,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   transition: opacity var(--dur, 300ms) var(--ease, ease-out), visibility 0s linear var(--dur, 300ms);
 }
 .deck section.current [data-at].on { opacity: 1; visibility: visible; transition-delay: 0s; }
+/* スライドを離れるときは、表示済みの要素をすぐに消す。フェードさせると次のスライドの上に残って見える */
+.deck > section:not(.current) [data-at] { transition: none; }
