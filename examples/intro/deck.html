@@ -46,6 +46,13 @@
   .s-list li::before { content: ""; flex: none; width: .26em; height: .26em; border-radius: 50%; background: var(--ink); }
   .s-list [data-at] { transform: translateY(32px); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s linear var(--dur); }
   .deck .s-list.current [data-at].on { transform: none; transition-delay: 0s; }
+
+  /* 4 導入。コマンドを入れて、頼む */
+  .s-start .steps { display: flex; flex-direction: column; gap: 72px; }
+  .deck .s-start pre { font-size: 64px; line-height: 1.2; padding: 56px 64px; }
+  .deck .s-start .say { font: var(--w-heavy) 150px/1.1 var(--font-head); letter-spacing: -.045em; margin-left: -.45em; white-space: nowrap; }
+  .s-start [data-at] { transform: translateY(32px); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s linear var(--dur); }
+  .deck .s-start.current [data-at].on { transform: none; transition-delay: 0s; }
 </style>
 
 <main class="deck">
@@ -93,6 +100,15 @@
       <li data-at="1">動かすだけで</li>
       <li data-at="2">インパクトがでる！</li>
     </ul>
+  </section>
+
+  <!-- 4 -->
+  <section class="s-start">
+    <h2>使い方は2ステップだけ！</h2>
+    <div class="steps">
+      <pre><code>npx skills add pienmalu/slide-maker</code></pre>
+      <p class="say" data-at="1">「スライドを作って」</p>
+    </div>
   </section>
 
 </main>
